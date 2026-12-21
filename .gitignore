@@ -1,0 +1,29 @@
+# Dependencies (reinstall with: cd test && npm install)
+node_modules/
+
+# Test output (regenerated on every run)
+test/*.generated.mjs
+test/*.log
+*.log
+
+# Local backups and old baselines of the page
+test/backup/
+test/baseline/
+factory3d.trial.html
+
+# Exported chat sessions / working notes
+*session*.md
+/*.txt
+test/*.txt
+
+# Reference pictures (not needed to run or build the game)
+tools/vehicles/refs/
+tools/quest/refs/
+
+# Editor and OS clutter
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
+desktop.ini
