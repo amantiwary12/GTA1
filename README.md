@@ -6,7 +6,9 @@ Walk, run and drive around a hilltop factory site, a village, three towns, a pri
 
 ## Play
 
-**Online:** open `factory3d.html` from the GitHub Pages site for this repo, if Pages is turned on (`index.html` sends you there).
+**▶ Play online: https://amantiwary12.github.io/GTA1/**
+
+Works in any desktop browser with WebGL (Chrome, Edge or Firefox). The first load downloads about 35 MB and takes up to a minute.
 
 **Locally:** serve the folder over HTTP and open the page:
 
