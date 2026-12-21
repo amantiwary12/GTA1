@@ -95,21 +95,16 @@
     background: rgba(16,22,30,.72); color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 14px;
     border: 1px solid rgba(255,255,255,.25); white-space: nowrap;
   }
-  #prompt kbd, #playTips kbd {
+  #prompt kbd {
     display: inline-block; min-width: 20px; padding: 1px 6px; margin-right: 4px; border-radius: 4px;
     background: #f0a030; color: #1b1b1b; font: 600 12px "Segoe UI", sans-serif; text-align: center;
   }
   /* in the driver's seat the controls move to the corner so the dashboard (speedometer) stays clear */
   #playUI.cockpit #playBottom { left: auto; right: 16px; transform: none; align-items: flex-end; }
-  #playUI.cockpit #playTips { white-space: normal; max-width: 340px; text-align: right; line-height: 1.9; }
   #playClock { color: #cfe3ff; font-variant-numeric: tabular-nums; }
   /* speedometer, odometer and damage while driving (outside view; in the cab it's on the dashboard) */
   #speedo { position: absolute; left: 16px; bottom: 16px; width: 190px; height: 247px; display: none; }
   #playBottom { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; }
-  #playTips {
-    background: rgba(16,22,30,.6); color: #e6edf3; font-size: 12.5px; padding: 7px 14px; border-radius: 8px;
-    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); max-width: max(320px, calc(100vw - 620px)); text-align: center; line-height: 1.9;      /* (clear of the minimap and the weapon panel) */
-  }
   #playPad { display: grid; grid-template-columns: repeat(4, 54px); gap: 6px; pointer-events: auto; }
   #walkPad button, #playPad button {
     height: 46px; border-radius: 10px; border: 1px solid rgba(255,255,255,.28); background: rgba(16,22,30,.55);
@@ -120,13 +115,9 @@
   #playPad button:hover { background: rgba(240,160,48,.35); }
   #playPad button:active { background: #f0a030; color: #1b1b1b; }
   @media (hover: hover) and (pointer: fine) {
-    #playPad { opacity: .75; }
-    /* inside an aircraft: no touch buttons over the instrument panel; the key hints show under the top bar for a while */
-    #playUI.rig #playPad { display: none; }
-    #playUI.rig #playBottom { left: 50%; right: auto; top: 62px; bottom: auto; transform: translateX(-50%); align-items: center; }
-    #playUI.rig #playTips { max-width: max(320px, min(760px, calc(100vw - 730px))); text-align: center; animation: tipsOut 1s 9s forwards; }
+    /* a mouse and keyboard: no touch buttons (phones and tablets keep them) */
+    #playPad { display: none; }
   }
-  @keyframes tipsOut { to { opacity: 0; } }
   #playUI.rig #mmap { transform: scale(.68); transform-origin: left bottom; }
 
   /* ---- police: incident feed, unit status, officer speech ---- */
@@ -177,7 +168,6 @@
   <div id="prompt"></div>
   <canvas id="speedo" width="300" height="390"></canvas>
   <div id="playBottom">
-    <div id="playTips"></div>
     <div id="playPad">
       <button data-k="act" class="act" title="Enter / exit (F)">F</button><button data-k="fwd" title="Forward">▲</button><button data-k="jump" class="act" title="Jump / handbrake (Space)">⤒</button><button data-k="cam" class="act" title="Driver's view / outside view (C)">C</button>
       <button data-k="left" title="Left">◀</button><button data-k="back" title="Back">▼</button><button data-k="right" title="Right">▶</button><button data-k="run" class="act" title="Sprint / boost (Shift)">⇧</button>
@@ -290,6 +280,9 @@ function worldPass(o, force) {
   if (o.matrixWorldNeedsUpdate || force) {
     if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
     o.matrixWorldNeedsUpdate = false; force = true;
+    // what SkinnedMesh.updateMatrixWorld does (this pass never calls it): without it a skinned body keeps the
+    // bind-time inverse and is drawn with its scale applied twice (the 0.01-scaled characters became 2 cm tall)
+    if (o.isSkinnedMesh && o.bindMode === "attached") o.bindMatrixInverse.copy(o.matrixWorld).invert();
   }
   const ch = o.children;
   for (let i = 0, l = ch.length; i < l; i++) {
@@ -7748,14 +7741,6 @@ function updateMilPlay(dt) {
       : u.type === "heli" ? (u.lift < 0.75 ? `${u.name} · rotor spinning up ${Math.round(u.lift / 0.75 * 100)}%` : `${u.name} · ${kmh} km/h · alt ${alt} m`)
       : `${u.name} · ${kmh} km/h${w}`;
   }
-}
-function milTips(u) {
-  const view = `<kbd>C</kbd>${inCockpit() ? "outside view" : "inside view"} · `, fire = { shell: "cannon", artillery: "howitzer", autocannon: "autocannon", mg: "machine gun", salvo: "rocket salvo", sam: "launch SAM", ballistic: "launch ballistic missile", scan: "radar scan", gun: "gun", missile: "missile", rockets: "rockets", bomb: "drop bombs", para: "drop commandos" };
-  const arms = (u.weapon ? `<kbd>X</kbd>${fire[u.weapon]} · ` : "") + (u.alt ? `<kbd>B</kbd>${fire[u.alt]} · ` : "");
-  if (u === milChute) return "<kbd>A</kbd><kbd>D</kbd>turn · <kbd>W</kbd><kbd>S</kbd>faster / slower · <kbd>Shift</kbd>drop quicker";
-  if (u.type === "jet") return `<kbd>W</kbd><kbd>S</kbd>throttle up / down (brake) · <kbd>A</kbd><kbd>D</kbd>steer / bank · <kbd>Space</kbd>nose up · <kbd>Shift</kbd>nose down · ${arms}${view}<kbd>F</kbd>get out (in the air: eject)`;
-  if (u.type === "heli") return `<kbd>W</kbd><kbd>S</kbd>forward / back · <kbd>A</kbd><kbd>D</kbd>turn · <kbd>Space</kbd>climb · <kbd>Shift</kbd>descend · ${arms}${view}<kbd>F</kbd>get out (landed)`;
-  return `<kbd>W</kbd><kbd>S</kbd>drive · <kbd>A</kbd><kbd>D</kbd>steer · <kbd>Space</kbd>brake · ${u.turret ? "<kbd>Q</kbd><kbd>E</kbd>turn turret · <kbd>T</kbd><kbd>G</kbd>gun up / down · " : ""}${arms}${view}<kbd>F</kbd>get out`;
 }
 // what F would do here
 function milInteraction(p, bd) {
@@ -16379,15 +16364,6 @@ const promptEl = document.getElementById("prompt");
 function updatePlayTips() {
   playUI.classList.toggle("mil", !!P.mil);
   document.getElementById("playWhere").textContent = PL.dead ? "Down" : PL.arrest ? "Arrested" : P.ride ? `Passenger in the ${P.ride.name}` : P.mil ? P.mil.name : P.boat ? "Driving the speedboat" : P.heli ? "Flying the helicopter" : P.swim ? "Swimming" : P.vehicle ? `Driving the ${P.vehicle.name}` : P.climb ? "On a ladder" : P.alwaysRun ? "On foot (always run)" : "On foot";
-  document.getElementById("playTips").innerHTML = PL.dead || PL.arrest ? "" : P.ride ? `<kbd>G</kbd>get out${P.ride.ai || P.ride.policeDriving ? "" : " · <kbd>F</kbd>slide over to the wheel"} · drag to look round` : P.mil ? milTips(P.mil) : P.boat
-    ? `<kbd>W</kbd>throttle · <kbd>S</kbd>slow / reverse · <kbd>A</kbd><kbd>D</kbd>steer · <kbd>Shift</kbd>full power · <kbd>F</kbd>get out (onto the jetty or into the water)`
-    : P.heli
-    ? `<kbd>W</kbd><kbd>S</kbd>forward / back · <kbd>A</kbd><kbd>D</kbd>turn · <kbd>Space</kbd>/<kbd>E</kbd>climb · <kbd>Shift</kbd>/<kbd>Q</kbd>descend · <kbd>C</kbd>${inCockpit() ? "outside view" : "cockpit view"} · <kbd>L</kbd>searchlight ${heli.light ? "off" : "on"} · <kbd>F</kbd>get out (once landed)`
-    : P.climb
-    ? `<kbd>W</kbd>climb up · <kbd>S</kbd>climb down · <kbd>Shift</kbd>faster · <kbd>F</kbd>/<kbd>Space</kbd>let go · at the top keep pressing <kbd>W</kbd> to step onto the roof`
-    : P.vehicle
-    ? `<kbd>W</kbd>gas · <kbd>S</kbd>brake / reverse · <kbd>A</kbd><kbd>D</kbd>steer · <kbd>Space</kbd>handbrake · <kbd>Shift</kbd>boost · <kbd>C</kbd>${inCockpit() ? "outside view" : "driver's view"} · <kbd>L</kbd>lights ${P.vehicle.lightsOn ? "off" : "on"} · <kbd>H</kbd>horn · <kbd>K</kbd>${P.vehicle.police ? (P.vehicle.sirenOn ? "siren off" : "siren") : "call police"}${P.vehicle.dump ? ` · <kbd>R</kbd>${P.vehicle.dump.up ? "lower the bed" : "tip the bed"}` : P.vehicle.trailer ? ` · <kbd>R</kbd>${P.vehicle.trailer.hooked ? "unhitch the trailer" : "hitch the trailer"}` : ""} · <kbd>F</kbd>get out`
-    : `<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>${P.alwaysRun ? "run" : "walk"} · <kbd>Shift</kbd>${P.alwaysRun ? "walk" : "run"} · <kbd>Space</kbd>jump · <kbd>V</kbd>always ${P.alwaysRun ? "walk" : "run"} · drag to look · <kbd>F</kbd>drive / climb a ladder · <kbd>G</kbd>ride as a passenger · <kbd>1</kbd>-<kbd>8</kbd>weapons (also while driving) · left-click / <kbd>X</kbd>fire · right-click aim (scope) · <kbd>J</kbd>clues · <kbd>Tab</kbd>map · walk up to a door to go in · <kbd>K</kbd>call police · <kbd>R</kbd>respawn`;
 }
 let lastPrompt = "";
 function updatePlayHUD(dt) {
