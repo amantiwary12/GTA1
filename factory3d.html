@@ -21562,7 +21562,7 @@ Q.cardT = 26; questDraw();
    and boats they're in, their avatars (their own character, SkeletonUtils copies), name tags, the team list, the
    minimap blips (netBlips), sending your own state about 15 times a second, and the adaptive resolution (RES).
    ===================================================================== */
-const NET_DEFAULT = "";                 // the team server for copies of the page not served by it (e.g. GitHub Pages): "wss://<your-server>/ws"
+const NET_DEFAULT = "wss://hilltop-factory.onrender.com/ws";   // the team server for copies of the page not served by it (GitHub Pages)
 const NET_COLORS = ["#ffb020", "#3ad0ff", "#ff5ab4", "#7dff6a", "#b28dff", "#ff7a3a", "#f6ff5a", "#5affc8"];
 const NET_OWNER = { net: true };        // (who fired a teammate's shot, as this page sees it)
 Object.assign(NET, { ws: null, code: "", id: "", token: "", max: 4, ff: 0.5, members: new Map(), status: "off", rtt: 0, delay: 130,
@@ -21577,7 +21577,7 @@ function netURL() {
   if (!u) {
     const L = globalThis.location;
     if (L && /^https?:$/.test(L.protocol) && !/\.github\.io$/i.test(L.hostname)) u = (L.protocol === "https:" ? "wss://" : "ws://") + L.host + "/ws";
-    else u = NET_DEFAULT || (L?.protocol === "file:" ? "ws://localhost:8080/ws" : "");
+    else u = L?.protocol === "file:" ? "ws://localhost:8080/ws" : NET_DEFAULT;   // (the hosted server refuses file:// pages)
   }
   if (!u) return "";
   u = u.replace(/^http(s?):\/\//i, "ws$1://");

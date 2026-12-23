@@ -37,7 +37,7 @@ npm start                   # http://localhost:8080/
 ```
 
 - **Friends on the same Wi-Fi:** open `http://<this PC's IP>:8080/`.
-- **Friends anywhere:** host the server online. With [Render](https://render.com): *New → Blueprint →* this repo (`render.yaml`), then set `MONGO_URL` under *Environment*. Share the address it gives you. (For the GitHub Pages copy, put that server's `wss://…/ws` address under *Team play → Server*, or set `NET_DEFAULT` in the page.)
+- **Friends anywhere:** host the server online. With [Render](https://render.com): *New → Blueprint →* this repo (`render.yaml`), then set `MONGO_URL` under *Environment*. Share the address it gives you. This game's own server is <https://hilltop-factory.onrender.com> (free plan: the first visit after a quiet spell takes about a minute). The GitHub Pages copy uses it through `NET_DEFAULT` in the page; change that if you host your own.
 - **MongoDB** (optional) keeps a running game and its chat, so it survives a server restart. When the game ends, or everybody leaves, the messages are deleted. Give the server its own database user that may only use `hilltop_game`. Without it everything lives in memory. On MongoDB Atlas, allow the server's IP under *Network Access*.
 - Settings (`server/.env`): `TEAM_MAX` (players per team, default 4), `FRIENDLY_FIRE` (0 = off, 1 = full damage; default 0.5), `KEEP_DAYS`, `ALLOWED_ORIGINS`.
 - Never commit `server/.env`: it's in `.gitignore`.
