@@ -1,0 +1,26 @@
+# One-click hosting on Render (render.com): the team server also serves the game, so friends just open its address.
+# New > Blueprint > pick this repo. Then set MONGO_URL in the service's Environment tab (it's never in the repo).
+services:
+  - type: web
+    name: hilltop-factory
+    runtime: node
+    plan: free
+    rootDir: .
+    buildCommand: cd server && npm install --omit=dev
+    startCommand: node server/server.mjs
+    healthCheckPath: /health
+    envVars:
+      - key: MONGO_URL
+        sync: false
+      - key: MONGO_DB
+        value: hilltop_game
+      - key: TEAM_MAX
+        value: "4"
+      - key: FRIENDLY_FIRE
+        value: "0.5"
+      - key: KEEP_DAYS
+        value: "1"
+      - key: ALLOWED_ORIGINS
+        value: https://amantiwary12.github.io
+      - key: NODE_VERSION
+        value: "22"

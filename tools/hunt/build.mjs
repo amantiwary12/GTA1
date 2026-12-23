@@ -1,0 +1,10 @@
+// node tools/hunt/build.mjs [in.html] [out.html]: puts (or replaces) the Great Goose Chase in the game; writes server/hunt.json and HUNT-GUIDE.md
+import fs from "node:fs"; import { CLUES, INTRO, TITLE } from "./clues.mjs";
+const [, , a = "factory3d.html", b = a] = process.argv, H = "/* ==== HUNT START ==== */\n", E = "/* ==== HUNT END ==== */\n"; let s = fs.readFileSync(a, "utf8");
+const code = H + "const HUNT_INTRO = " + JSON.stringify(INTRO) + ", HUNT_DATA = " + JSON.stringify(CLUES.map(({ how, ...c }) => c)) + ";\n" + fs.readFileSync("server/hunt-rules.mjs", "utf8").replace(/^export /gm, "") + fs.readFileSync("tools/hunt/hunt.js", "utf8") + E;
+if (s.includes(H)) s = s.slice(0, s.indexOf(H)) + code + s.slice(s.indexOf(E) + E.length);
+else { const at = "// a team you were in a moment ago (the page was reloaded)"; if (s.split(at).length !== 2) throw new Error("no place for the hunt"); s = s.replace(at, () => code + at); }
+fs.writeFileSync(b, s);
+fs.writeFileSync("server/hunt.json", JSON.stringify(CLUES.map(c => ({ p: c.parts.length, seq: c.seq, win: c.win }))) + "\n");
+fs.writeFileSync("HUNT-GUIDE.md", `# ${TITLE}: guide\n\n> **Spoilers:** every solution is below.\n\n${INTRO}\n\n- **Alone** you get one open clue at a time. **In a team** there is one open clue for every living player; anybody can solve any of them, and it counts for everybody.\n- The first clue is always the warm-up and the last one always the goose. Everything between comes in a new order every game, so the numbers below are not the numbers in your game.\n- **Nobody gets up again in a team** (once two players have been in it): if you go down, you watch your teammates. If everybody is down, the game is over. Alone you wake up at a clinic as usual.\n- When a game ends, the team's messages are deleted.\n- **J** opens the journal: riddles, answers, hints ($50) and marks on the map ($150).\n\n## The clues\n\n${CLUES.map((c, i) => `**${i + 1}. ${c.t}**\n\n- Riddle: ${c.r}\n- Solution: ${c.how}\n`).join("\n")}`);
+console.log(`${CLUES.length} clues in ${b}`);

@@ -4,10 +4,10 @@ export async function questCheck(T, frame, check) {
   const run = s => { for (let i = 0; i < s * 60; i++) frame(); };
   const tick = () => { Q.pickT = 0; T.updateQuest(0.01, 0); };
   const leave = () => { P.vehicle = P.mil = P.boat = P.heli = null; P.root.visible = true; };
-  WANT.peace = true;
+  WANT.peace = true; T.HUNT.track = "story";                              // (the Goose Chase rests while the story is played)
   check(n >= 100 && n <= 150, `${n} clues in a chain`);
   check(!GUNS.some(g => g.key !== "none" && (!(g.price > 0) || !(g.ammoPrice > 0))), "every gun and all ammunition cost money");
-  check(Q.i === 0 && PL.cash === 500 && !GUNS.some(g => g.key !== "none" && PL.guns[g.key].own), "a new game starts at clue 1 with $500 and no gun");
+  check(Q.i === 0 && PL.cash === 500 && !GUNS.some(g => !["none", "pistol"].includes(g.key) && PL.guns[g.key].own), "a new game starts at clue 1 with $500 and no gun but the pistol");
   const rides = [...T.drivables.map(v => [v, "vehicle"]), ...T.milUnits.map(u => [u, "mil"]), ...T.RIVER_BOATS.map(b => [b, "boat"])];
   const tagOf = ([o, k]) => { if (k === "vehicle" && !o.drive) o.drive = { speed: 0 }; P[k] = o; const s = T.questRide().tag.toLowerCase(); P[k] = null; return s; };
   const topOf = ([o]) => (o.jet ? T.JSPEC[o.jet].max : o.spec?.max ?? T.SPECS[o.kind]?.max ?? 99) * 3.6;

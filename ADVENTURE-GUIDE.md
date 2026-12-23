@@ -21,7 +21,7 @@ You follow her trail through the whole world: Hilltop Factory, Green Valley Vill
 ### Useful to know
 
 - Some clues only work at night, or at a certain hour. The journal has a **Wait one hour** button.
-- You start with $500 and no gun. Guns are sold at **Iron Sights Guns** in Pine Ridge and Copper Creek: pistol $400, SMG $1,200, grenades $1,500, shotgun $2,000, rifle $3,000, sniper rifle $5,000, missile launcher $9,000. Ammunition is sold there too.
+- You start with $500 and a free pistol. The other guns are sold at **Iron Sights Guns** in Pine Ridge and Copper Creek: SMG $1,200, grenades $1,500, shotgun $2,000, rifle $3,000, sniper rifle $5,000, missile launcher $9,000. Ammunition is sold there too.
 - **Bunker Zero** is open from the start of the game: walk through the Crystal Caves to Facility 7, the secret lab. Its last door, in the left-hand wall between the fourth and fifth glass tank, opens as you come close. You can look at the Guardian, or fight it, whenever you like.
 - The diamond stands behind it in a glass case. Only the password opens the case.
 - **Crystals make good early money.** 26 loose ones glow along the floor of the Crystal Caves, west of the village; take them with F. Cyan is worth $60, green $90, violet $140 and pink $220, and the rarer ones grow deeper down. Sell them with F at a hardware store, a general store or the trading post (💎 on the map), with no gun in your hand. The Assay Office in Copper Creek pays half as much again. A crystal you took grows back after 10 minutes.
@@ -415,8 +415,8 @@ From the roof Bo points west, to the snow line. "She bought supplies in Pine Rid
 
 **53. Iron Sights** (Task)
 
-- Riddle: "What she bought spits and never drinks. You will need one too. Nothing is free where you are going."
-- Solution: Buy or own any gun. Iron Sights Guns in Pine Ridge sells them.
+- Riddle: "What she bought spits and never drinks, and your little pistol would not have helped her. Buy something bigger."
+- Solution: Own any gun besides the pistol. Iron Sights Guns in Pine Ridge sells them (grenades and the SMG are the cheapest).
 - Hint for sale: The gun icon on the map. Solving clues earns the money.
 
 **54. Tin Man's Heart** (Shoot)

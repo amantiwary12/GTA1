@@ -27,3 +27,9 @@ tools/quest/refs/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Secrets: server settings (MongoDB URL) stay on this machine / the host, never in the repo
+.env
+.env.*
+!.env.example
+server/node_modules/

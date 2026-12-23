@@ -23,6 +23,31 @@ Double-clicking `factory3d.html` (`file://`) works too: the characters then load
 
 You need an internet connection: Three.js loads from jsDelivr.
 
+## Team play (online, up to 4 players)
+
+One player makes a team and gets a 6-letter **team code**; friends join with it and you all play in the same world. You see each other as your own characters with name tags and minimap arrows, can drive, fly and ride together (G rides in a teammate's car), and talk in **team chat** (Enter or T). Friendly fire is on at half damage.
+
+Team play needs the small server in `server/` (Node 20.19+). It serves the game too, so everyone just opens its address:
+
+```
+cd server
+npm install
+copy .env.example .env      # then put your MongoDB connection string in MONGO_URL (optional)
+npm start                   # http://localhost:8080/
+```
+
+- **Friends on the same Wi-Fi:** open `http://<this PC's IP>:8080/`.
+- **Friends anywhere:** host the server online. With [Render](https://render.com): *New → Blueprint →* this repo (`render.yaml`), then set `MONGO_URL` under *Environment*. Share the address it gives you. (For the GitHub Pages copy, put that server's `wss://…/ws` address under *Team play → Server*, or set `NET_DEFAULT` in the page.)
+- **MongoDB** (optional) keeps a running game and its chat, so it survives a server restart. When the game ends, or everybody leaves, the messages are deleted. Give the server its own database user that may only use `hilltop_game`. Without it everything lives in memory. On MongoDB Atlas, allow the server's IP under *Network Access*.
+- Settings (`server/.env`): `TEAM_MAX` (players per team, default 4), `FRIENDLY_FIRE` (0 = off, 1 = full damage; default 0.5), `KEEP_DAYS`, `ALLOWED_ORIGINS`.
+- Never commit `server/.env`: it's in `.gitignore`.
+
+## The Great Goose Chase
+
+40 silly clues spread over the whole map. Alone you solve them one by one; a team gets one open clue per living player and shares them all. Every solved clue is announced to the whole team, by voice too. **In a team nobody gets up again:** if you go down, you watch your teammates until the game ends. Spoilers: `HUNT-GUIDE.md`.
+
+**Hold Q** (or the middle mouse button) for the weapon wheel. Everybody starts with a pistol. Every key can be changed under ⚙️ *Settings & controls*.
+
 ## Controls (main ones)
 
 | Key | Action |
@@ -38,6 +63,7 @@ You need an internet connection: Three.js loads from jsDelivr.
 | Tab | Big map (click to set a waypoint) |
 | J | Adventure journal |
 | K | Call the police |
+| Enter / T | Team chat (in a team) |
 | Esc / P | Pause menu |
 
 ## Project layout
@@ -48,6 +74,8 @@ You need an internet connection: Three.js loads from jsDelivr.
 | `index.html` | Redirects to `factory3d.html` (for GitHub Pages) |
 | `assets/` | Player and NPC character models (`.glb`, plus `.glb.js` copies for `file://`) |
 | `tools/` | Model packing, vehicle and aircraft sources, the adventure's clues and engine |
+| `server/` | The online team server (team codes, chat, friendly fire; also serves the game) |
+| `render.yaml` | Hosting the server on Render |
 | `test/` | Headless test that runs the page's script in Node |
 | `ADVENTURE-GUIDE.md` | Every solution to the adventure (spoilers!) |
 | `CLAUDE.md` | Detailed architecture notes |

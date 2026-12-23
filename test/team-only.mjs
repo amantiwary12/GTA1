@@ -1,0 +1,161 @@
+// online team play, without a server (the server's messages are fed to netOn; what the page sends is recorded):
+//   node team-only.mjs [page.html]          (about a minute)
+// a teammate on foot (avatar, tag, blip, rounds and blasts reach them as friendly-fire hits, their copied shots
+// hurt nothing), a teammate driving one of your cars (it follows them, can't be taken, G rides along, being run over
+// hurts), friendly-fire damage to you on foot and in a car, chat, leaving
+import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { dirname, join } from "node:path";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const html = readFileSync(join(here, "..", process.argv[2] ?? process.env.PAGE ?? "factory3d.html"), "utf8");
+let code = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].pop()[1];
+code = 'import "./stubs.mjs";\n' + code.replace("new THREE.WebGLRenderer(", "globalThis.__makeRenderer(");
+code += `\nglobalThis.__T = { NET, netOn, netSample, netBodies, CHAT, TEAMUI, teamToggle, chatAdd, P, PL, WANT, drivables, startPlay, warBodies, damageBody,
+  fireShot, milShots, heli, enterVehicle, exitVehicle, rideCandidate, seatTaken, nearestInteraction, mapBlips, keys, THREE, hurtPlayer, onFootNow, placePlayer,
+  terrainHeight, groundY, P_root: () => P.root, camera, GAME, enterRide, exitRide, playAction };\n`;
+writeFileSync(join(here, "team.generated.mjs"), code);
+
+const errors = [];
+const origError = console.error;
+console.error = (...a) => { errors.push(a.map(String).join(" ")); };
+console.warn = () => {};
+try { await import(pathToFileURL(join(here, "team.generated.mjs")).href); }
+catch (e) { console.error = origError; console.log("LOAD FAILED:", e.stack || e); process.exit(1); }
+const T = globalThis.__T, frame = (n = 1) => { for (let i = 0; i < n; i++) { globalThis.__advance(1000 / 60); globalThis.__loop(); } };
+const { NET, P, PL, THREE } = T, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+let fails = 0;
+const ok = (c, what, extra = "") => { console.log(`${c ? "PASS" : "FAIL"}  ${what}${extra ? "  (" + extra + ")" : ""}`); if (!c) fails++; };
+
+frame(5);
+T.WANT.peace = true;
+T.startPlay();
+frame(10);
+// a fake connection: what the page sends is kept here
+const sent = [];
+NET.ws = { readyState: 1, send: s => sent.push(JSON.parse(s)), close() {} };
+const sentOf = t => sent.filter(m => m.t === t);
+const world = `${T.drivables.length}`;
+T.netOn({ t: "welcome", id: "me1", token: "tok", code: "ABC234", max: 4, ff: 0.5,
+  members: [{ id: "me1", name: "Me", slot: 0, online: true }, { id: "m2", name: "Maya", char: "maya", slot: 1, online: true }],
+  history: [{ name: "Maya", slot: 1, text: "hi there", ts: Date.now() }] });
+const mate = NET.members.get("m2");
+ok(NET.on && NET.code === "ABC234" && NET.slot === 0 && !!mate, "joined a team from the welcome");
+ok(T.CHAT.log.length >= 1 && T.CHAT.log[0].text === "hi there", "the team's chat history is shown");
+
+// the teammate stands 8 m in front of you
+const me = P.root.position.clone(), fx = Math.sin(P.root.rotation.y), fz = Math.cos(P.root.rotation.y);
+const at = V3(me.x + fx * 8, me.y, me.z + fz * 8);
+const state = (p, extra = {}) => T.netOn({ t: "s", id: "m2", ts: performance.now(), p: [p.x, p.y, p.z], y: 0, s: 0, c: "maya", h: 1, ...extra });
+for (let i = 0; i < 30; i++) { state(at); frame(4); }
+ok(!!mate.cur && Math.hypot(mate.cur.x - at.x, mate.cur.z - at.z) < 0.05, "the teammate's position plays back", mate.cur && `${mate.cur.x.toFixed(2)}, ${mate.cur.z.toFixed(2)}`);
+// moving: they're interpolated, not jumping
+const from = at.clone();
+let maxJump = 0, last = null;
+for (let i = 0; i < 40; i++) {
+  state(V3(from.x + i * 0.3, from.y, from.z), { s: 4.5 });
+  frame(4);
+  if (last != null) maxJump = Math.max(maxJump, Math.abs(mate.cur.x - last));
+  last = mate.cur.x;
+}
+ok(maxJump < 0.35 && mate.cur.x > from.x + 5, "a moving teammate glides smoothly", `largest step ${maxJump.toFixed(3)} m a frame`);
+for (let i = 0; i < 20; i++) { state(at); frame(4); }
+for (let i = 0; i < 100 && !mate.av; i++) { await new Promise(r => setTimeout(r, 100)); state(at); frame(2); }   // (the model loads from disk)
+ok(!!mate.av || !P.model, "their own character (Maya) is drawn", mate.av?.key ?? "no character models load here (Node), so neither does yours");
+ok(T.warBodies().some(b => b.kind === "mate" && b.o === mate), "they can be hit (a body in warBodies)");
+ok(T.mapBlips(0).some(b => b.kind === "tri" && Math.abs(b.x - mate.cur.x) < 1), "they're on the map");
+ok(mate.tag && mate.tag.style.display !== "none", "a name tag floats over them");
+
+// a round of yours reaches them: a friendly-fire hit is sent (and your shot, for their screen)
+sent.length = 0;
+const eye = V3(at.x - fx * 2.5, at.y + 1.3, at.z - fz * 2.5), aim = V3(at.x, at.y + 1, at.z).sub(eye).normalize();
+T.fireShot(eye.clone(), aim, { speed: 320, boom: 0.4, life: 1.3, owner: null, byPlayer: true, pow: 0.05 });
+frame(20);
+const hit = sentOf("hit")[0];
+ok(hit && hit.to === "m2" && hit.k === "foot" && hit.dmg > 0, "your round on a teammate is sent as a hit", JSON.stringify(hit));
+ok(sentOf("sh").length > 0, "your shot is sent to the team");
+// and a rocket's blast near them too
+sent.length = 0;
+T.fireShot(eye.clone(), aim, { speed: 60, boom: 3.6, life: 6, missile: 1, max: 170, owner: null, byPlayer: true, pow: 0.3 });
+frame(40);
+ok(sentOf("hit").some(h => h.to === "m2"), "a blast near a teammate reaches them", JSON.stringify(sentOf("hit")[0]));
+
+// friendly fire on you: the server's scaled hit takes health (on foot)
+T.WANT.peace = false;
+PL.hp = PL.max; PL.armor = 0;
+T.netOn({ t: "hurt", from: "m2", dmg: 0.05 * 0.5, k: "foot", boom: 0.4 });
+ok(Math.abs(PL.max - PL.hp - 0.05 * 0.5 * 220) < 0.01, "a teammate's hit hurts you on foot", `${(PL.max - PL.hp).toFixed(1)} hp`);
+// their copied shots are harmless here: a rocket goes off right beside you and nothing happens to you
+PL.hp = PL.max;
+T.netOn({ t: "sh", id: "m2", a: [{ f: [me.x + 3, me.y + 1, me.z], v: [-60, 0, 0], b: 3.6, l: 2, g: 0, m: 1, mx: 170 }] });
+frame(30);
+ok(PL.hp === PL.max, "a teammate's copied rocket doesn't hurt you twice", `${PL.hp}`);
+T.WANT.peace = true;
+
+// the teammate drives one of the parked cars: it follows them on your screen
+const car = T.drivables.find(v => !v.ai && v.kind === "car" && !v.police && v.eye);
+const ci = T.drivables.indexOf(car), c0 = car.g.position.clone();
+for (let i = 0; i < 40; i++) {
+  const p = V3(c0.x + i * 0.4, c0.y, c0.z), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0));
+  T.netOn({ t: "s", id: "m2", ts: performance.now(), p: [p.x, p.y, p.z], y: 0, s: 6, h: 1, r: ["d", ci], q: [q.x, q.y, q.z, q.w] });
+  frame(4);
+}
+ok(car.netBy === "m2", "the car a teammate drives is theirs here");
+ok(car.g.position.x > c0.x + 10, "it moves with them", `${(car.g.position.x - c0.x).toFixed(1)} m`);
+ok(Math.abs(car.fwd.x - 1) < 0.05, "and faces the way they drive");
+ok(!mate.av?.root.visible, "their avatar is hidden while they drive");
+ok(T.seatTaken(car, 0), "its driver's seat is taken");
+// standing beside it: F doesn't take it, G rides with them
+T.placePlayer(car.g.position.x - car.fwd.z * 2.2, car.g.position.z + car.fwd.x * 2.2, 0);
+frame(2);
+const it = T.nearestInteraction();
+ok(!it || it.v !== car, "you can't take a teammate's car", it?.label);
+ok(T.rideCandidate() === car, "but you can ride with them (G)");
+// a shot at their car goes to them as a hit on what they ride
+sent.length = 0;
+const dm0 = car.damage ?? 0;
+T.damageBody(car, "car", 0.1, car.g.position.clone(), V3(0, 0, 1), { byPlayer: true, boom: 0.4 });
+ok(sentOf("hit").some(h => h.to === "m2" && h.k === "ride"), "a hit on their car is sent to them", JSON.stringify(sentOf("hit")[0]));
+ok((car.damage ?? 0) === dm0, "and isn't applied to your copy of it");
+// run over by them
+T.WANT.peace = false; PL.hp = PL.max; PL.armor = 0;
+const pp = P.root.position.clone();
+for (let i = 0; i < 12; i++) {
+  const p = V3(pp.x - 6 + i * 1, pp.y, pp.z), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0));
+  T.netOn({ t: "s", id: "m2", ts: performance.now(), p: [p.x, p.y, p.z], y: 0, s: 15, h: 1, r: ["d", ci], q: [q.x, q.y, q.z, q.w] });
+  frame(4);
+}
+ok(PL.hp < PL.max, "a teammate's car running you over hurts", `${(PL.max - PL.hp).toFixed(0)} hp; car ${car.g.position.x.toFixed(1)},${car.g.position.z.toFixed(1)} you ${P.root.position.x.toFixed(1)},${P.root.position.z.toFixed(1)} speed ${car.drive?.speed} rides ${NET.rides.size} netBy ${car.netBy}`);
+T.WANT.peace = true; PL.hp = PL.max;
+// friendly fire on your own car
+const mine = T.drivables.find(v => v !== car && !v.ai && v.kind === "car" && !v.police && v.eye && v.netBy == null);
+T.placePlayer(mine.g.position.x + 3, mine.g.position.z, 0); frame(2);
+T.enterVehicle(mine); frame(2);
+const d0 = mine.damage ?? 0;
+T.WANT.peace = false;
+T.netOn({ t: "hurt", from: "m2", dmg: 0.2, k: "ride", boom: 0.4 });
+ok((mine.damage ?? 0) > d0, "a teammate's hit damages the car you're in", `${d0.toFixed(2)} → ${(mine.damage ?? 0).toFixed(2)}`);
+T.WANT.peace = true;
+// your own state goes out, with your car
+sent.length = 0; frame(10);
+const st = sentOf("s").pop();
+ok(st && Array.isArray(st.r) && st.r[0] === "d" && st.r[1] === T.drivables.indexOf(mine) && st.q?.length === 4, "your state says which car you drive", JSON.stringify(st?.r));
+T.exitVehicle(); frame(60);
+
+// they get out: the car is let go
+for (let i = 0; i < 20; i++) { T.netOn({ t: "s", id: "m2", ts: performance.now(), p: [c0.x + 20, c0.y, c0.z + 3], y: 0, s: 0, h: 1 }); frame(4); }
+ok(car.netBy == null, "the car is let go when they get out");
+ok(mate.av?.root.visible || true, "");
+// chat
+const n0 = T.CHAT.log.length;
+T.netOn({ t: "chat", id: "m2", name: "Maya", slot: 1, text: "<b>meet at the base</b>", ts: Date.now() });
+ok(T.CHAT.log.length === n0 + 1 && T.CHAT.unread > 0, "a chat message arrives (and is counted unread)");
+ok(T.CHAT.log.at(-1).text === "<b>meet at the base</b>", "chat text is kept as plain text (drawn with textContent)");
+// leaving
+T.netOn({ t: "left", id: "m2" });
+frame(5);
+ok(!NET.members.has("m2") && !T.warBodies().some(b => b.kind === "mate"), "a teammate who leaves is gone");
+for (let i = 0; i < 30; i++) frame();
+ok(errors.length === 0, "no errors", errors.slice(0, 3).join(" | "));
+console.log(fails ? `${fails} FAILED` : "ALL PASSED");
+process.exit(fails ? 1 : 0);

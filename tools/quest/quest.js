@@ -1,7 +1,7 @@
 /* ---- THE HEART OF EMBER: the clue adventure, Bunker Zero, the Guardian and the diamond ----
    Made from tools/quest/clues.mjs + quest.js by `node tools/quest/build.mjs`: edit those, not this copy. */
 const Q = { list: QUEST_DATA.flatMap((c, k) => c.clues.map((q, j) => ({ t: q[0], riddle: q[1], kind: q[2], arg: q[3], hint: q[5], ch: k, last: j === c.clues.length - 1 }))), i: 0, hold: 0, hinted: false, shown: false, did: null, item: null, at: null, pickT: 0, open: false, cardT: 0, won: false, saveT: 0 };
-const questOn = () => P.active && Q.i < Q.list.length, questPay = i => 100 + Math.round(i * 25 / 50) * 50;
+const questOn = () => P.active && !(HUNT.G && huntOn()) && Q.i < Q.list.length, questPay = i => 100 + Math.round(i * 25 / 50) * 50;
 // ---- where things are ----
 const questNearest = a => { const p = playerPos(); return a.reduce((b, h) => (Math.hypot(h.x - p.x, h.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? h : b)); };
 const BUNK = { u0: -13, u1: 18, v0: -52, v1: -20, H: 8.4, du: 2.5, w: (u, v, y = 0) => V(LAB.x + u, LAB.y + y, LAB.z + v), tank: [-10.4, -47], pillars: [[-6, -28], [11, -28], [-6, -36], [11, -36], [-6, -44], [11, -44]] };
@@ -93,7 +93,7 @@ function questSolve() {
 }
 let questBigT = 0; function showQuestBig(a, b, s = 6) { showBig(a, b, "gold"); questBigT = s; }
 function questInteraction(p) {                                                  // what F does for the open clue
-  if (!P.active) return null; const c = Q.list[Q.i] ?? { arg: "" };
+  if (!P.active) return null; const goose = huntInteraction(p); if (goose) return goose; const c = (questOn() && Q.list[Q.i]) || { arg: "" };
   if (c.kind === "get" && Q.at && Math.hypot(p.x - Q.at.x, p.z - Q.at.z) < 2.1 && Math.abs(p.y - Q.at.y) < 2.2) { const n = c.arg.split("|")[1]; return { act: () => { feed(`🔎 You found ${n}.`, "ok"); questSolve(); }, label: `Take ${n}` }; }
   if (c.kind === "talk") { const at = questPlace(c.arg); if (Math.hypot(p.x - at.x, p.z - at.z) < 3.6 && Math.abs(p.y - at.y) < 2) return { act: () => { feed("💬 \"Voss? ... Yes. I remember. Read this.\"", "ok"); questSolve(); }, label: "Ask about Dr. Voss" }; }
   if (c.arg.includes("by=forklift") && Math.hypot(p.x - 31.5, p.z + 1) < 3.4) return { act: () => feed("🔑 This one has no key. The one in front of Warehouse A does."), label: "Try the forklift on the dock" };
@@ -121,9 +121,9 @@ const QUI = (() => {
 })();
 function questToggle(on = !Q.open) { Q.open = on; QUI.root.style.display = on ? "flex" : "none"; if (on) { keys.clear(); WPN.trigger = false; document.exitPointerLock?.(); Q.cardT = 0; } questDraw(); }
 function questDraw() {
-  const { el, card, root } = QUI, c = Q.list[Q.i], n = Q.list.length; card.textContent = ""; card.className = Q.cardT > 0 ? "" : "small"; card.style.display = c || gemCount() ? "block" : "none";
+  const { el, card, root } = QUI, c = Q.list[Q.i], n = Q.list.length; card.textContent = ""; card.className = Q.cardT > 0 ? "" : "small"; card.style.display = !(HUNT.G && huntOn()) && (c || gemCount()) ? "block" : "none";
   if (c) { el("b", card, "", `📜 ${Q.i + 1}/${n} ${c.t} · J`); el("span", card, "", c.riddle); } if (gemCount()) el("em", card, "", `💎 ${gemCount()} crystal${gemCount() > 1 ? "s" : ""}, worth ${money(gemWorth())}`);
-  if (!Q.open) return; root.textContent = ""; const pg = el("div", root, "page"), C = QUEST_DATA[c ? c.ch : QUEST_DATA.length - 1];
+  if (!Q.open) return; if (HUNT.G && huntOn()) return huntPage(); root.textContent = ""; const pg = el("div", root, "page"), C = QUEST_DATA[c ? c.ch : QUEST_DATA.length - 1]; if (HUNT.G) huntTabs(pg);
   el("h2", pg, "", c ? `Chapter ${c.ch + 1}: ${C.name}` : "The Heart of Ember is yours"); el("div", pg, "by", C.intro);
   if (c) {
     el("h3", pg, "", `Clue ${Q.i + 1} of ${n}: ${c.t}`); el("div", pg, "riddle", c.riddle);
@@ -335,11 +335,11 @@ function updateQuest(dt, t) {
   if ((Q.pickT -= dt) > 0) return; Q.pickT = 0.2; { const h = WANT.level > 0 && chaseEl.offsetHeight; QUI.card.style.top = `${h ? 128 + h : 132}px`; } if (PL.dead || PL.arrest) return;
   if (c.kind === "go") { if (questMet(c.arg)) { const h = +(/hold=(\d+)/.exec(c.arg)?.[1] ?? 0); if ((Q.hold += 0.2) >= h) questSolve(); else if (Math.abs(Q.hold - 0.2) < 0.01) feed("⏳ Something is happening. Stay here..."); } else Q.hold = 0; }
   else if (c.kind === "shoot") { if (Q.did === "mark") questSolve(); }
-  else if (c.kind === "do") { const [k, , , r] = c.arg.split(":"); if (k === "swim") { const s = c.arg.slice(5), j = s.lastIndexOf(":"), q = questPlace(s.slice(0, j)); if (P.swim && Math.hypot(pp.x - q.x, pp.z - q.z) < +s.slice(j + 1)) questSolve(); } else if (k === "owngun" ? GUNS.some(g => g.key !== "none" && PL.guns[g.key]?.own) : k === "monster" ? BEAST.dead && BEAST.t > 2.5 : Q.did === k) questSolve(); else if (Q.did && k !== Q.did) Q.did = null; }
+  else if (c.kind === "do") { const [k, , , r] = c.arg.split(":"); if (k === "swim") { const s = c.arg.slice(5), j = s.lastIndexOf(":"), q = questPlace(s.slice(0, j)); if (P.swim && Math.hypot(pp.x - q.x, pp.z - q.z) < +s.slice(j + 1)) questSolve(); } else if (k === "owngun" ? GUNS.some(g => g.key !== "none" && g.key !== "pistol" && PL.guns[g.key]?.own) : k === "monster" ? BEAST.dead && BEAST.t > 2.5 : Q.did === k) questSolve(); else if (Q.did && k !== Q.did) Q.did = null; }
 }
 // carry on from the last visit
 function questLoad(s) {
-  if (!(s?.i >= 0)) return; Q.i = Math.min(s.i, Q.list.length); Q.won = Q.i >= Q.list.length; PL.cash = s.cash ?? PL.cash; for (const k in s.guns ?? {}) if (PL.guns[k]) Object.assign(PL.guns[k], s.guns[k]);
+  if (!(s?.i >= 0)) return; Q.i = Math.min(s.i, Q.list.length); Q.won = Q.i >= Q.list.length; PL.cash = s.cash ?? PL.cash; for (const k in s.guns ?? {}) if (PL.guns[k]) Object.assign(PL.guns[k], s.guns[k]); freePistol();
   if (s.gems) GEMS.bag = GEMS.bag.map((_, k) => s.gems[k] || 0); if (s.gone) { GEMS.pre = s.gone; if (GEMS.list) { for (const g of GEMS.list) g.t = 0; for (const [i, t] of s.gone) if (GEMS.list[i]) GEMS.list[i].t = t; GEMS.pre = []; GEMS.place(); } }
   if (s.back > 0) Object.assign(BEAST, { dead: true, mode: "dead", t: 3, fall: 1, hp: 0, back: s.back });      // (killed less than five minutes before)
 }

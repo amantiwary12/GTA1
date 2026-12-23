@@ -1,0 +1,16 @@
+{
+  "name": "hilltop-factory-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Serves Hilltop Factory and runs online team play (team codes, chat, friendly fire) over WebSocket.",
+  "type": "module",
+  "main": "server.mjs",
+  "engines": { "node": ">=20.19" },
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "mongodb": "^7.10.1",
+    "ws": "^8.18.0"
+  }
+}
