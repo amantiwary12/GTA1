@@ -155,7 +155,9 @@ function seat(ws, team, msg, again) {                          // put this conne
     m = { id: crypto.randomBytes(5).toString("hex"), token: crypto.randomBytes(16).toString("hex"), slot, char: "", name: "", world: "" };
     team.members.set(m.id, m);
   }
-  Object.assign(m, { ws, pid: m.pid ?? (cleanKey(msg.pid) || m.id), name: cleanName(msg.name), char: cleanKey(msg.char), world: String(msg.world ?? "").slice(0, 40) });
+  let pid = m.pid ?? (cleanKey(msg.pid) || m.id);
+  if (!m.pid && !team.dead.has(pid) && [...team.members.values()].some(x => x !== m && x.pid === pid)) pid = m.id;   // (two windows of one browser are two players: one going down must not take the other along)
+  Object.assign(m, { ws, pid, name: cleanName(msg.name), char: cleanKey(msg.char), world: String(msg.world ?? "").slice(0, 40) });
   ws.team = team; ws.member = m; team.emptyAt = 0;
   send(ws, { t: "welcome", proto: PROTO, id: m.id, token: m.token, code: team.code, max: CFG.teamMax, ff: CFG.ff,
     members: [...team.members.values()].map(memberInfo), history: team.history.slice(-50) });
@@ -165,6 +167,16 @@ function seat(ws, team, msg, again) {                          // put this conne
   if (!again) sys(team, `${m.name} joined the team.`);
   touchTeam(team);
   log(`${m.name} ${again ? "is back in" : "joined"} ${team.code} (${team.members.size}/${CFG.teamMax})`);
+}
+// somebody went down: everybody is told at once; for good, once there have been two of you
+function goDown(team, me, byId) {
+  if (team.dead.has(me.pid)) return;
+  const by = byId && team.members.get(String(byId)), how = by ? `💀 ${me.name} was knocked out by ${by.name}` : `💀 ${me.name} is down`;
+  toTeam(team, { t: "down", id: me.id, by: by ? by.id : null }, me.id);
+  if (!team.multi || team.G.status !== "play") { if (!me.ws || take(me.ws.chat)) sys(team, how + "."); return; }
+  team.dead.add(me.pid);
+  sys(team, how + " and is out until the next game.");
+  checkFallen(team); toTeam(team, huntState(team)); touchTeam(team);
 }
 function leave(ws, quit) {                                     // quit: left on purpose; otherwise the slot is kept 45 s for a reconnect
   const team = ws.team, m = ws.member;
@@ -256,6 +268,11 @@ async function onMessage(ws, raw) {
       const o = msg.t === "s" ? cleanState(msg) : cleanShots(msg);
       if (!o) return;
       o.id = me.id; if (o.c) me.char = o.c;
+      if (msg.t === "s") {                                     // (lying there for 2 s without having said so: the message was lost, so it counts now)
+        if (!o.d) me.downT = 0;
+        else if (!me.downT) me.downT = Date.now();
+        else if (Date.now() - me.downT > 2000 && team.multi && team.G.status === "play") goDown(team, me, null);
+      }
       return toTeam(team, o, me.id);
     }
     case "chat": {
@@ -271,14 +288,7 @@ async function onMessage(ws, raw) {
       if (!to || to === me || !to.ws || !(dmg > 0) || !take(ws.hits)) return;
       return send(to.ws, { t: "hurt", from: me.id, dmg: Math.min(dmg, 1.5) * CFG.ff, k: msg.k === "ride" ? "ride" : msg.k === "run" ? "run" : "foot", boom: Math.min(10, Number(msg.boom) || 0) });
     }
-    case "ko": {                                               // you went down (by a teammate, or otherwise): for good, once there have been two of you
-      if (team.dead.has(me.pid)) return;
-      const by = msg.by && team.members.get(String(msg.by)), how = by ? `💀 ${me.name} was knocked out by ${by.name}` : `💀 ${me.name} is down`;
-      if (!team.multi || team.G.status !== "play") return take(ws.chat) ? sys(team, how + ".") : undefined;
-      team.dead.add(me.pid);
-      sys(team, how + " and is out until the next game.");
-      checkFallen(team); toTeam(team, huntState(team)); return touchTeam(team);
-    }
+    case "ko": return goDown(team, me, msg.by);                // you went down (by a teammate, or otherwise)
     case "part": {                                             // somebody did (part of) a clue
       if (team.dead.has(me.pid) || !Number.isInteger(msg.c)) return;
       const n = huntNumber(team.G, msg.c), r = huntPart(team.G, HUNT, msg.c, msg.p, me, standing(team).filter(m => m.ws).length || 1);
@@ -290,6 +300,7 @@ async function onMessage(ws, raw) {
     case "again": {                                            // after the end: a new game, everybody on their feet, the clues in a new order
       if (team.G.status !== "over") return;
       wipeMessages(team); Object.assign(team, { G: huntNew(HUNT, team.G.round + 1), dead: new Set(), quiet: false, multi: team.members.size > 1 });
+      for (const m of team.members.values()) m.downT = 0;
       sys(team, `${me.name} started a new game. Sir Honksalot has escaped again!`); toTeam(team, huntState(team)); return touchTeam(team);
     }
   }

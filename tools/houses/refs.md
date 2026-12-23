@@ -1,0 +1,2 @@
+# The looks and the pictures they come from
+siding: white cottage, metal roof · stonecot: stone cottage · slate: dark house, white frame, carport · nordic: white/taupe two volumes · printed: curved printed house · bungalow: corner bungalow, floating roof · apex: four storeys, white bands · travertine: four storeys, stone and wood · frames: narrow house with framed windows (three colourings) · glass: glass villa on a garage podium · block: seven storeys of flats, brick spine

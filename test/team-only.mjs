@@ -13,7 +13,7 @@ let code = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].pop
 code = 'import "./stubs.mjs";\n' + code.replace("new THREE.WebGLRenderer(", "globalThis.__makeRenderer(");
 code += `\nglobalThis.__T = { NET, netOn, netSample, netBodies, CHAT, TEAMUI, teamToggle, chatAdd, P, PL, WANT, drivables, startPlay, warBodies, damageBody,
   fireShot, milShots, heli, enterVehicle, exitVehicle, rideCandidate, seatTaken, nearestInteraction, mapBlips, keys, THREE, hurtPlayer, onFootNow, placePlayer,
-  terrainHeight, groundY, P_root: () => P.root, camera, GAME, enterRide, exitRide, playAction };\n`;
+  terrainHeight, groundY, P_root: () => P.root, camera, GAME, enterRide, exitRide, playAction, pauseGame, resumeGame, netAlive, HUNT };\n`;
 writeFileSync(join(here, "team.generated.mjs"), code);
 
 const errors = [];
@@ -151,6 +151,31 @@ const n0 = T.CHAT.log.length;
 T.netOn({ t: "chat", id: "m2", name: "Maya", slot: 1, text: "<b>meet at the base</b>", ts: Date.now() });
 ok(T.CHAT.log.length === n0 + 1 && T.CHAT.unread > 0, "a chat message arrives (and is counted unread)");
 ok(T.CHAT.log.at(-1).text === "<b>meet at the base</b>", "chat text is kept as plain text (drawn with textContent)");
+// going down is seen by everybody at once, whether or not frames are running (paused, another window)
+{
+  const x = NET.members.get("m2"), p = T.P_root().position; let ts = performance.now();
+  const state = d => T.netOn({ t: "s", id: "m2", ts: (ts += 60), p: [p.x + 4, p.y, p.z], y: 0, s: 0, h: d ? 0 : 1, c: "maya", ...(d ? { d: 1 } : {}) });
+  if (P.vehicle) { T.exitVehicle(); frame(120); }
+  for (let i = 0; i < 6; i++) { state(false); frame(4); }
+  ok(x.cur && !x.cur.d && T.warBodies().some(b => b.kind === "mate"), "a teammate is on their feet");
+  T.netOn({ t: "down", id: "m2", by: "me1" }); frame(1);
+  ok(x.cur.d && x.cur.h === 0 && !T.warBodies().some(b => b.kind === "mate"), "the server says they're down: they are, on the next frame");
+  for (let i = 0; i < 4; i++) { state(true); frame(4); }
+  ok(x.cur.d, "and stay down");
+  for (let i = 0; i < 6; i++) { state(false); frame(4); }
+  ok(!x.cur.d && x.cur.h === 1, "a new game: they're up again");
+  T.WANT.peace = false; PL.hp = PL.max; PL.armor = 0; T.pauseGame(); sent.length = 0; NET.sentAt = -1e9;
+  T.netOn({ t: "hurt", from: "m2", dmg: 0.2, k: "foot", boom: 0 });
+  ok(T.GAME.state === "paused" && sentOf("s").at(-1)?.h < 1, "hit while paused: the team sees your health drop at once", JSON.stringify(sentOf("s").at(-1)?.h));
+  T.netOn({ t: "hurt", from: "m2", dmg: 5, k: "foot", boom: 0 });
+  ok(!!PL.dead && sentOf("ko").length === 1 && sentOf("ko")[0].by === "m2" && sentOf("s").at(-1).d === 1, "knocked out while paused: the team is told at once, and by whom", JSON.stringify(sentOf("ko")));
+  sent.length = 0; NET.sentAt = -1e9; T.netAlive(); ok(sentOf("s").length === 1 && sentOf("s")[0].d === 1, "paused, you still send a sign of life");
+  T.resumeGame(); frame(10); ok(!sentOf("ko").length, "back in the game, it isn't told twice");
+  PL.dead = null; PL.hp = PL.max; T.P_root().rotation.x = 0; frame(2);
+  NET.ws.readyState = 3; T.hurtPlayer(9999, "crash"); NET.ws.readyState = 1; sent.length = 0; frame(2);
+  ok(sentOf("ko").length === 1, "down while the connection was gone: told as soon as it's back");
+  PL.dead = null; PL.hp = PL.max; T.P_root().rotation.x = 0; T.WANT.peace = true; frame(2);
+}
 // leaving
 T.netOn({ t: "left", id: "m2" });
 frame(5);

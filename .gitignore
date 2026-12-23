@@ -15,6 +15,7 @@ factory3d.trial.html
 *session*.md
 /*.txt
 test/*.txt
+tools/**/*.txt
 
 # Reference pictures (not needed to run or build the game)
 tools/vehicles/refs/

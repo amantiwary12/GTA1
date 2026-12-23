@@ -32,5 +32,13 @@ try {
   const x = await join({ t: "create", name: "Xi", pid: "x" }), y = await join({ t: "join", code: x.last("welcome").code, name: "Yo", pid: "y" });
   y.send({ t: "s", ts: 1, p: ["x", null, 3] }); y.send({ t: "s", ts: 1, p: [1, 2, 3], r: ["d", "constructor"], evil: 1 }); y.send({ t: "sh", a: [{ f: [0, 0, 0], v: [1, 0, 0], b: 1e9 }, null, { f: 1 }] }); await wait(80);
   const st = x.got.filter(m => m.t === "s"), sh = x.last("sh"); ok(st.length === 1 && st[0].p[2] === 3 && st[0].r.length === 1 && !("evil" in st[0]) && sh.a.length === 1 && sh.a[0].b === 0, "made-up positions, vehicles and blasts don't reach the team", JSON.stringify(st));
+  // going down: everybody hears it at once; a lost message is made up for; two windows of one browser are two players
+  const u = await join({ t: "create", name: "Uma", pid: "same" }), v = await join({ t: "join", code: u.last("welcome").code, name: "Vic", pid: "same" }), uid = u.last("welcome").id, vid = v.last("welcome").id;
+  u.send({ t: "hit", to: vid, dmg: 1, k: "foot" }); await wait(60); ok(v.last("hurt")?.from === uid, "a hit reaches who was hit");
+  v.send({ t: "ko", by: uid }); await wait(60); ok(u.last("down")?.id === vid && u.last("down").by === uid, "a knockout reaches the team at once, with who did it", JSON.stringify(u.last("down")));
+  ok(u.last("hunt").dead.join() === vid && u.last("hunt").g.status === "play", "two windows of one browser: only the one who was hit is out", JSON.stringify(u.last("hunt").dead));
+  const w = await join({ t: "join", code: u.last("welcome").code, name: "Wes", pid: "w" }), wid = w.last("welcome").id, lie = () => w.send({ t: "s", ts: Date.now() % 1e6, p: [1, 2, 3], h: 0, d: 1 });
+  lie(); await wait(300); lie(); await wait(60); ok(!u.last("hunt").dead.includes(wid), "lying down for a moment isn't out yet"); await wait(2000); lie(); await wait(60);
+  ok(u.last("hunt").dead.includes(wid) && u.last("down").id === wid, "down without having said so (the message was lost): out after 2 s");
 } catch (e) { ok(false, "ran through", e.stack); }
 srv.kill(); console.log(fails ? `${fails} FAILED` : "all passed"); process.exit(fails ? 1 : 0);

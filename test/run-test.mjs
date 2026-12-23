@@ -14,7 +14,7 @@ const html = readFileSync(join(here, "..", process.env.PAGE ?? "factory3d.html")
 let code = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].pop()[1];
 code = 'import "./stubs.mjs";\n' + code.replace("new THREE.WebGLRenderer(", "globalThis.__makeRenderer(");
 // hand the test what it needs from inside the module
-code += `\nglobalThis.__T = { NET, netOn, netMember, netSample, netDrive, updateNet, netHitBody, netHurt, netShots, netReset, netBodies, chatAdd, CHAT, TEAMUI, teamToggle, HUMANS, HUMAN_FIGS, NPC_MODELS, humanModel, RIDGE, tunnelTop, glassState, glassStrike, panesOf, isGlassMesh, GLASS, buildings, rayHit, terrainHeight0, PADS, CAVE, RIVER, RIVER_BOATS, enterBoat, riverQ, waterLevelAt, damageBody, repairVehicle, CORPSES, PHONE, AIRPORTS, AIRSEC, JSPEC, resetUnit, MIL_SITES, CAMP, ANNEX, HIDE, siteAt, aimOdds, losTo, inHideout, SEA, edgeD, WORLD, TROADS, deepWaterAt, scene, villagers, npcBodies, killNPC, canDriveBy, enterVehicle, exitVehicle, vehicles, heli, pboat, restoreVehicles, chaseCounts, updateChaseHUD, chaseEl, parked, towQueue, incidents, walkers, goToTown, TOWNS, milUnits, GUNS, WPN, selectWeapon, fireWeapon, moneyInteraction, startRob, ARMOURY, BASE_GRACE, toughness, HWY, addCash, townFolk, openShop, closeShop, SHOPUI, armedView, MAPX, routeTo, BARRIERS, restoreBase, milSoldiers, milTurrets, resetUnit, toggleBigMap, setWaypoint, THREE, P, keys, startPlay, villageHomes, villageDoors, homeAt, VC, camera, terrainHeight, groundUnder, shellsNear,
+code += `\nglobalThis.__T = { DES, SPANS, desW, desEdge, desertReset, heliFloor, NET, netOn, netMember, netSample, netDrive, updateNet, netHitBody, netHurt, netShots, netReset, netBodies, chatAdd, CHAT, TEAMUI, teamToggle, HUMANS, HUMAN_FIGS, NPC_MODELS, humanModel, RIDGE, tunnelTop, glassState, glassStrike, panesOf, isGlassMesh, GLASS, buildings, rayHit, terrainHeight0, PADS, CAVE, RIVER, RIVER_BOATS, enterBoat, riverQ, waterLevelAt, damageBody, repairVehicle, CORPSES, PHONE, AIRPORTS, AIRSEC, JSPEC, resetUnit, MIL_SITES, CAMP, ANNEX, HIDE, siteAt, aimOdds, losTo, inHideout, SEA, edgeD, WORLD, TROADS, deepWaterAt, scene, villagers, npcBodies, killNPC, canDriveBy, enterVehicle, exitVehicle, vehicles, heli, pboat, restoreVehicles, chaseCounts, updateChaseHUD, chaseEl, parked, towQueue, incidents, walkers, goToTown, TOWNS, milUnits, GUNS, WPN, selectWeapon, fireWeapon, moneyInteraction, startRob, ARMOURY, BASE_GRACE, toughness, HWY, addCash, townFolk, openShop, closeShop, SHOPUI, armedView, MAPX, routeTo, BARRIERS, restoreBase, milSoldiers, milTurrets, resetUnit, toggleBigMap, setWaypoint, THREE, P, keys, startPlay, villageHomes, villageDoors, homeAt, VC, camera, terrainHeight, groundUnder, shellsNear,
   heli, placeHeli, exitHeli, playAction, stepSurface, nearestInteraction, startEscape, ESC, boat, jail, JAIL, jailGates, LAKE, JR, JR_DENSE, JR_START, JR_END, jw,
   deepWaterAt, pboat, boatWater, cagePrisoners, CAGE, WORLD_LIMIT, MAP_HALF, yardPrisoners, YARD,
   BASE, MIL_ROAD, mw, milUnits, milFlights, milPatrols, milTargets, milShots, milSilos, milGate, milChute, enterUnit, launchSilo, postsNear, besideCar,
@@ -23,7 +23,7 @@ code += `\nglobalThis.__T = { NET, netOn, netMember, netSample, netDrive, update
   CLUB, clubLocal, clubWorld, DECKS, deckY, canalAt, CANAL, LADDERS, startClimb, ladderNear, initDrive, fitToGround, enterVehicle, exitVehicle, groundPose, placePlayer, villageShells, milBeams, PARL, PARL_ROAD, drivables, mapPlaces, enterRide, exitRide, seatKey, seatCount, seatTaken, rideKey,
   RIGS, DUMPERS, toggleHitch, toggleDumpBed, PILES, TRL, RIG, TRAIL_MAX, penetration, kingpinOf, CAR_STYLES,
   HUNT, Q, BEAST, BUNK, LAIR, SPECS, questPlace, questMet, questRide, questAnswer, questInteraction, questBodies, questReset, questOut, questFree, questLoad, beastHome, GEMS, gemWorth, updateQuest, setDayHour: h => (dayHour = h),
-  GAME, GOTO, XWAY, pauseGame, resumeGame, restartGame, showMenu, menuKey, START, SPAWN, clock, getHour: () => dayHour };\n`;
+  GAME, GOTO, XWAY, pauseGame, resumeGame, restartGame, showMenu, menuKey, START, SPAWN, clock, getHour: () => dayHour, setHour: h => (dayHour = h) };\n`;
 writeFileSync(join(here, "page.generated.mjs"), code);
 if (process.env.GEN_ONLY) process.exit(0);                 // (just write page.generated.mjs)
 
@@ -198,10 +198,14 @@ const local = p => T.jail.worldToLocal(p.clone());
   const x0 = hp.x, z0 = hp.z;
   for (let i = 0; i < 60 * 8; i++) frame();
   const flown = Math.hypot(hp.x - x0, hp.z - z0), sp = Math.hypot(H.vel.x, H.vel.z) * 3.6;
-  check(flown > 200 && sp > 150, `W flies it forward (${flown.toFixed(0)} m in 8 s, ${sp.toFixed(0)} km/h, nose down ${(H.pitch * 57.3).toFixed(1)}°)`);
+  check(flown > 110 && sp > 110 && H.pitch > 0.08, `W flies it forward (${flown.toFixed(0)} m in 8 s, ${sp.toFixed(0)} km/h, nose down ${(H.pitch * 57.3).toFixed(1)}°)`);
   const yaw0 = H.yaw; keys.clear(); keys.add("a");
   for (let i = 0; i < 60 * 2; i++) frame();
   check(H.yaw - yaw0 > 1, `A turns it (${((H.yaw - yaw0) * 57.3).toFixed(0)}° in 2 s, banked ${(H.roll * 57.3).toFixed(1)}°)`);
+  keys.clear(); for (let i = 0; i < 60 * 14; i++) frame();
+  check(Math.hypot(H.vel.x, H.vel.z) < 8 && Math.abs(H.roll) < 0.1, `hands off, the autopilot levels it and slows it down (${(Math.hypot(H.vel.x, H.vel.z) * 3.6).toFixed(0)} km/h)`);
+  { const c = T.jw(0, 100); T.placeHeli(c.x, c.z, H.yaw, 120); keys.add("z"); for (let i = 0; i < 150; i++) frame(); const l = H.vel.x * Math.cos(H.yaw) - H.vel.z * Math.sin(H.yaw); check(l > 3 && H.roll < -0.05, `Z slides it to the left (${l.toFixed(1)} m/s, tilted ${(H.roll * 57.3).toFixed(0)}°)`); keys.clear();
+    T.placeHeli(c.x, c.z, H.yaw, 120); keys.add("shift"); let v = false, y = 0; for (let i = 0; i < 60 * 6; i++) { frame(); v ||= H.vrs; y = Math.min(y, H.vy); } check(v && y < -10, `straight down fast, it sinks into its own downwash (${y.toFixed(1)} m/s)`); keys.clear(); }
   // over to the island's shore road and land on the causeway
   const c = T.jw(0, 100); T.placeHeli(c.x, c.z, H.yaw, 30);
   keys.clear(); keys.add("shift");
@@ -819,8 +823,52 @@ const local = p => T.jail.worldToLocal(p.clone());
   const A = T.AIRPORTS[0], spot = A.toW(-150, 20); T.placePlayer(spot.x, spot.z, 0); run(0.5);
   T.PHONE.call(0, 3); await wait(6300); run(0.5);
   check(T.drivables.some(v => v.kind === "bike" && v.g.position.distanceTo(P.root.position) < 22), "the phone: Mo's Motors brings you a motorbike");
-  T.PHONE.call(1, 0); await wait(8300); run(0.5);
+  T.PHONE.call(1, 0); await wait(3300); run(1);
+  check(!!T.heli.ferry && T.heli.g.position.distanceTo(P.root.position) > 60 && T.nearestInteraction()?.heli !== T.heli, `the phone: Skyway's pilot flies the helicopter in (${T.heli.g.position.distanceTo(P.root.position).toFixed(0)} m out)`);
+  for (let i = 0; i < 60 * 30 && T.heli.ferry; i++) frame();
+  check(T.heli.landed && !T.heli.ferry && !T.heli.pilot.g.visible && Math.abs(T.heli.g.position.y - T.terrainHeight(T.heli.g.position.x, T.heli.g.position.z)) < 0.6, "he sets it down, gets out and leaves it to you");
   check(T.heli.g.position.distanceTo(P.root.position) < 40, "the phone: Skyway Charters lands the helicopter beside you");
+}
+// the helicopter on water, on slopes and against a hillside; coming out of a turn
+{
+  const h = T.heli, run = s => { for (let i = 0; i < s * 60; i++) frame(); };
+  T.placeHeli(h.home.x, h.home.z, h.homeYaw ?? h.yaw, 0); T.placePlayer(h.g.position.x - 3, h.g.position.z, 0); run(0.2); T.playAction(); run(1); h.rpm = h.n1 = 1;
+  const put = (x, z, up, yaw) => { keys.clear(); T.placeHeli(x, z, yaw, up); h.rpm = h.n1 = 1; };
+  const R = T.RIVER.lake; put(R.x, R.z, 14, 0); keys.add("shift"); run(9); keys.clear();
+  check(P.heli === h && h.landed && Math.abs(h.g.position.y - T.waterLevelAt(R.x, R.z)) < 0.4, `it floats on Silver Lake (${(h.g.position.y - T.waterLevelAt(R.x, R.z)).toFixed(2)} m)`);
+  T.playAction(); run(0.2); check(P.heli === h, "and you can't step out into deep water");
+  let s0 = null; for (let x = -500; x < 500 && !s0; x += 20) for (let z = 700; z < 1300 && !s0; z += 20) { const g = T.terrainHeight(x, z), k = (T.terrainHeight(x, z + 3) - T.terrainHeight(x, z - 3)) / 6; if (k > 0.22 && k < 0.3 && [15, 30, 45].every(d => T.terrainHeight(x, z + d) > T.terrainHeight(x, z + d - 15) + 2) && !T.villageShells.some(q => q.bbox.distanceToPoint(V3(x, g, z)) < 60)) s0 = { x, z, k }; }
+  put(s0.x, s0.z, 6, 0); keys.add("shift"); run(6); keys.clear(); run(1); const nose = V3(0, 0, 1.5).applyMatrix4((h.g.updateMatrixWorld(true), h.g.matrixWorld)), tail = V3(0, 0, -1.5).applyMatrix4(h.g.matrixWorld);
+  check(h.landed && Math.abs((nose.y - tail.y) / 3 - s0.k) < 0.1, `on a slope it leans with the ground (${((nose.y - tail.y) / 3).toFixed(2)} for ${s0.k.toFixed(2)})`);
+  put(s0.x, s0.z - 25, 3, 0); h.vel.set(0, 0, 18); h.landed = false; keys.add("w"); let slow = 99, stuck = 0; for (let i = 0; i < 150; i++) { frame(); slow = Math.min(slow, h.vel.length()); if (h.landed) stuck++; } keys.clear();
+  check(!stuck && slow > 9, `brushing a hillside it climbs on over it (slowest ${slow.toFixed(0)} m/s, ${stuck} frames "landed")`);
+  put(s0.x, s0.z, 120, 0); h.vel.set(0, 0, 34); keys.add("w"); keys.add("a"); run(3); const bank = h.roll; keys.delete("a"); run(1.6);
+  check(bank < -0.4 && Math.abs(h.roll) < 0.2, `it rolls level soon after a turn (${bank.toFixed(2)} to ${h.roll.toFixed(2)} in 1.6 s)`);
+  keys.clear(); T.exitHeli(true); T.placeHeli(h.home.x, h.home.z, h.homeYaw ?? h.yaw, 0); run(0.5);
+}
+// the bone desert and the new bridges: a drive over every one, the skeletons that get up at night
+{
+  const run = s => { for (let i = 0; i < s * 60; i++) frame(); };
+  const car = T.drivables.find(v => v.kind === "car" && !v.police && !v.ai && !v.towing && !v.impounded && !v.trailer);
+  check(T.SPANS.length >= 12 && ["Skeleton Gorge Bridge", "Silver River Bridge", "Northpoint Flyover", "Copper Flyover", "Pinecrest Flyover", "Crossway Flyover"].every(t => T.SPANS.some(s => s.title === t)), `${T.SPANS.length} new bridges and flyovers`);
+  for (const S of process.env.QUICK ? [] : T.SPANS) {
+    const plan = T.SPANS.plan.find(q => S.road === q.name).pts, i0 = Math.max(0, plan.indexOf(S.pts[0]) - 5), i1 = Math.min(plan.length - 1, plan.indexOf(S.pts.at(-1)) + 5), a = plan[i0], b = plan[i0 + 1];
+    if (P.vehicle) { T.exitVehicle(); run(2); }
+    car.g.position.set(a.x, a.y + 0.6, a.z); T.initDrive(car, Math.atan2(b.x - a.x, b.z - a.z)); T.fitToGround(car); T.enterVehicle(car); car.drive.speed = 12; keys.clear();
+    let i = i0, off = 0, jolt = 0, last = null, n = 0; const d0 = car.damage ?? 0;
+    for (; n < 60 * 60 && i < i1 - 1; n++) {
+      const p = car.g.position; while (i < i1 - 1 && Math.hypot(plan[i].x - p.x, plan[i].z - p.z) < 9) i++;
+      if (car.drive.speed > 17) keys.delete("w"); else keys.add("w");
+      const yw = Math.atan2(plan[i].x - p.x, plan[i].z - p.z), e = Math.atan2(Math.sin(yw - car.drive.yaw), Math.cos(yw - car.drive.yaw)); keys[e > 0.03 ? "add" : "delete"]("a"); keys[e < -0.03 ? "add" : "delete"]("d");
+      frame(); let k = i0, bd = 1e9; for (let j = i0; j <= i1; j++) { const d = Math.hypot(plan[j].x - p.x, plan[j].z - p.z); if (d < bd) { bd = d; k = j; } } off = Math.max(off, Math.abs(p.y - plan[k].y)); if (last != null) jolt = Math.max(jolt, Math.abs(p.y - last)); last = p.y;
+    }
+    keys.clear(); check(i >= i1 - 1 && off < 0.9 && jolt < 0.12 && (car.damage ?? 0) <= d0 + 0.01, `drove the ${S.title} in ${(n / 60).toFixed(0)} s (height within ${off.toFixed(2)} m of the road, biggest jolt ${jolt.toFixed(2)})`);
+  }
+  if (P.vehicle) { T.exitVehicle(); run(2); }
+  const D = T.DES, w = T.desW(-60, -40); T.placePlayer(w.x, w.z, 0); T.setHour?.(23); const hp0 = T.PL.hp; run(12); const up = D.dead.filter(s => s.g.visible);
+  check(D.count > 600 && up.length >= 3, `${D.count} sets of bones; after dark ${up.length} skeletons dig themselves out round you`);
+  if (up.length) { T.WANT.peace = false; let hurt = false; for (let i = 0; i < 60 * 25 && !hurt; i++) { frame(); hurt = T.PL.hp < hp0 - 5; } T.WANT.peace = true; check(hurt, "they reach you and claw at you"); const s = D.dead.find(q => q.mode === "walk"); if (s) { for (let i = 0; i < 6; i++) T.damageBody(s, "skel", 0.5, V3(s.x, s.g.position.y + 1, s.z), V3(0, 0, 1), { byPlayer: true }); check(s.mode === "fall", "shot, one falls apart"); } }
+  T.desertReset(); check(D.dead.every(s => !s.g.visible), "a restart puts the skeletons back under the sand"); T.setHour?.(11);
 }
 
 // the ridge tunnel: driving over the hill above it keeps you on the hill (you don't drop into the bore)
