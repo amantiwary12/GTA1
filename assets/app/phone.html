@@ -37,6 +37,7 @@
   }
   addEventListener("resize", fit); addEventListener("orientationchange", () => { fit(); setTimeout(fit, 300); }); window.visualViewport?.addEventListener("resize", fit); window.visualViewport?.addEventListener("scroll", fit);
   frame.addEventListener("load", fit); document.body.append(frame); fit(); frame.src = game;
+  for (const l of document.querySelectorAll("link")) l.href = l.href;      // (whole addresses: they must still be right once the page shows the game's own address)
   try { history.replaceState(null, "", shown); } catch {}
 </script>
 </body>
