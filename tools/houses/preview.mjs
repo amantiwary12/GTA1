@@ -1,13 +1,16 @@
 // Pictures of the houses on their own:   node tools/houses/preview.mjs out.jpg "slate:3:0.6:0.2|apex:1:0.6:0.15:night" [cols]
 // look:seed:azimuth:elevation[:night][:in,x,y,z,yaw,pitch] ("in": from a point inside, house coordinates)
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import { spawn } from "node:child_process"; import { fileURLToPath } from "node:url"; import { apply } from "./install.mjs";
-const HERE = path.dirname(fileURLToPath(import.meta.url)), GAME = path.resolve(HERE, "../.."), [out, list, cols = "3"] = process.argv.slice(2), page = apply(fs.readFileSync(GAME + "/factory3d.html", "utf8"));
+const HERE = path.dirname(fileURLToPath(import.meta.url)), GAME = path.resolve(HERE, "../.."), [out, list, cols = "3"] = process.argv.slice(2), page = apply(fs.readFileSync(GAME + "/" + (process.env.PAGE ?? "factory3d.html"), "utf8"));
 const cut = (a, b) => { const i = page.indexOf(a), j = page.indexOf(b, i); if (i < 0 || j < 0) throw new Error("no " + a); return page.slice(i, j); };
 const html = `<!DOCTYPE html><body style="margin:0"><script type="importmap">{"imports":{"three":"/test/node_modules/three/build/three.module.js","three/addons/":"/test/node_modules/three/examples/jsm/"}}</script><script type="module">
 import * as THREE from "three";
 try {
 const defs = ${JSON.stringify(list.split("|"))}, C = ${cols}, townWinMats = [], villageHomes = [], villageShells = [], scene = new THREE.Scene();
 const WORLD = { hamlets: [], cull: [], signs: [], townHomes: [], houses: defs.map((d, i) => { const [look, seed] = d.split(":"); return { x: i * 300, y: 0.15, z: 0, yaw: 0, ymin: -1, kind: "x", look, seed: +seed, r: 9 }; }) };
+const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, metalness: 0.1, ...extra });
+${cut("const ENV = (() => {", "})();\n")}})();
+${cut("const SOLAR = (() => {", "  //SITE\n")}  return { face, mats: [] }; })();
 ${cut("/* ---- generated textures ---- */", "// UVs from world size")}
 { ${cut("  const tex = { plaster: VT.plaster", "  const chunks = new Map();")}
 const W0 = 1500, R = Math.ceil(defs.length / C), cw = Math.floor(W0 / C), ch = Math.floor(cw * 0.8), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W0, ch * R); document.body.append(r.domElement); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setScissorTest(true);

@@ -20,6 +20,11 @@ tools/**/*.txt
 # Reference pictures (not needed to run or build the game)
 tools/vehicles/refs/
 tools/quest/refs/
+tools/trucks/refs/
+tools/refs/
+
+# Leftovers of regenerated files
+*.old
 
 # Editor and OS clutter
 .vscode/

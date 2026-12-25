@@ -2,10 +2,10 @@
 // a shared hunt, a part done twice, out for good (also after leaving and joining again), everybody down = game over, messages deleted, a new game
 import { spawn } from "node:child_process"; import http from "node:http"; import { createRequire } from "node:module"; import { fileURLToPath } from "node:url"; import { readFileSync } from "node:fs";
 const root = fileURLToPath(new URL("..", import.meta.url)), WS = createRequire(new URL("../server/server.mjs", import.meta.url))("ws"), meta = JSON.parse(readFileSync(root + "server/hunt.json", "utf8"));
-const srv = spawn(process.execPath, [root + "server/server.mjs"], { env: { ...process.env, PORT: "8123", MONGO_URL: "", ALLOWED_ORIGINS: "https://ok.example" }, stdio: ["ignore", "pipe", "inherit"] });
+const srv = spawn(process.execPath, [root + "server/server.mjs"], { env: { ...process.env, PORT: "8123", TRUST_PROXY: "1", TEAM_MAX: "15", REVEAL_MS: "200,300", MONGO_URL: "", ALLOWED_ORIGINS: "https://ok.example" }, stdio: ["ignore", "pipe", "inherit"] });
 await new Promise(r => srv.stdout.on("data", d => /server on/.test(d) && r()));
 const wait = ms => new Promise(r => setTimeout(r, ms)); let fails = 0; const ok = (c, w, x = "") => { console.log(`${c ? "PASS" : "FAIL"}  ${w}${x ? `  (${x})` : ""}`); if (!c) fails++; };
-const join = async (o, origin = "https://ok.example") => { const ws = new WS("ws://localhost:8123/ws", { origin }), c = { ws, got: [], send: m => ws.send(JSON.stringify(m)), last: t => c.got.filter(m => m.t === t).at(-1), all: t => c.got.filter(m => m.t === t) }; ws.on("message", d => c.got.push(JSON.parse(d))); await new Promise((r, j) => { ws.on("open", r); ws.on("error", j); }); c.send(o); await wait(150); return c; };
+const join = async (o, origin = "https://ok.example", ip = "10.0.0.1") => { const ws = new WS("ws://localhost:8123/ws", { origin, headers: { "x-forwarded-for": ip } }), c = { ws, got: [], send: m => ws.send(JSON.stringify(m)), last: t => c.got.filter(m => m.t === t).at(-1), all: t => c.got.filter(m => m.t === t) }; ws.on("message", d => c.got.push(JSON.parse(d))); await new Promise((r, j) => { ws.on("open", r); ws.on("error", j); }); c.send(o); await wait(150); return c; };
 try {
   ok(await join({ t: "create" }, "https://evil.example").then(() => false, () => true), "a page from another site can't connect");
   ok(await join({ t: "ping" }, "http://localhost:8123").then(() => true, () => false), "the page the server serves itself can");
@@ -31,7 +31,7 @@ try {
   const out = await Promise.all(["/assets/x%5C..%5C..%5Cserver%5Cserver.mjs", "/assets/x%5C..%5C..%5Cserver%5Cpackage.json", "/assets/%00.png", "/server/hunt.json", "/CLAUDE.md"].map(raw)); ok(out.every(c => c === 404) && (await raw("/factory3d.html")) === 200, "no way out of the assets folder, with backslashes either", out.join());
   const x = await join({ t: "create", name: "Xi", pid: "x" }), y = await join({ t: "join", code: x.last("welcome").code, name: "Yo", pid: "y" });
   y.send({ t: "s", ts: 1, p: ["x", null, 3] }); y.send({ t: "s", ts: 1, p: [1, 2, 3], r: ["d", "constructor"], evil: 1 }); y.send({ t: "sh", a: [{ f: [0, 0, 0], v: [1, 0, 0], b: 1e9 }, null, { f: 1 }] }); await wait(80);
-  const st = x.got.filter(m => m.t === "s"), sh = x.last("sh"); ok(st.length === 1 && st[0].p[2] === 3 && st[0].r.length === 1 && !("evil" in st[0]) && sh.a.length === 1 && sh.a[0].b === 0, "made-up positions, vehicles and blasts don't reach the team", JSON.stringify(st));
+  const st = x.got.flatMap(m => (m.t === "ss" ? m.a : [])), sh = x.last("sh"); ok(st.length === 1 && st[0].p[2] === 3 && st[0].r.length === 1 && !("evil" in st[0]) && sh.a.length === 1 && sh.a[0].b === 0, "made-up positions, vehicles and blasts don't reach the team", JSON.stringify(st));
   // going down: everybody hears it at once; a lost message is made up for; two windows of one browser are two players
   const u = await join({ t: "create", name: "Uma", pid: "same" }), v = await join({ t: "join", code: u.last("welcome").code, name: "Vic", pid: "same" }), uid = u.last("welcome").id, vid = v.last("welcome").id;
   u.send({ t: "hit", to: vid, dmg: 1, k: "foot" }); await wait(60); ok(v.last("hurt")?.from === uid, "a hit reaches who was hit");
@@ -40,5 +40,13 @@ try {
   const w = await join({ t: "join", code: u.last("welcome").code, name: "Wes", pid: "w" }), wid = w.last("welcome").id, lie = () => w.send({ t: "s", ts: Date.now() % 1e6, p: [1, 2, 3], h: 0, d: 1 });
   lie(); await wait(300); lie(); await wait(60); ok(!u.last("hunt").dead.includes(wid), "lying down for a moment isn't out yet"); await wait(2000); lie(); await wait(60);
   ok(u.last("hunt").dead.includes(wid) && u.last("down").id === wid, "down without having said so (the message was lost): out after 2 s");
+  // fifteen players and the deathmatch
+  { const A = await join({ t: "create", name: "P0", pid: "q0" }, undefined, "10.0.0.2"), cd = A.last("welcome").code, L = [A]; for (let i = 1; i < 15; i++) L.push(await join({ t: "join", code: cd, name: "P" + i, pid: "q" + i }, undefined, "10.0.0.2")); const id = L.map(x => x.last("welcome")?.id);
+    ok(id.every(Boolean) && new Set(A.last("welcome") && L[14].last("welcome").members.map(m => m.slot)).size === 15, "15 players fit in a team"); const over = await join({ t: "join", code: cd, name: "P15", pid: "q15" }, undefined, "10.0.0.2"); ok(over.last("err")?.code === "full", "the sixteenth doesn't");
+    const n0 = L[0].got.length, t0 = Date.now(); for (let k = 0; k < 15; k++) { L.forEach((x, i) => x.send({ t: "s", ts: t0 + k * 66, p: [i, 0, k], h: 1 })); await wait(66); } await wait(80); const g = L[0].got.slice(n0).filter(m => m.t === "ss"), st = g.flatMap(m => m.a); ok(st.length >= 14 * 12 && g.length <= 50 && !st.some(s => s.id === id[0]), `a second of everybody moving: ${st.length} positions in ${g.length} messages`);
+    A.send({ t: "dm", on: true, min: 5, goal: 2 }); await wait(80); const m = L[7].last("dm"); ok(m?.on && Object.keys(m.spot).length === 15 && new Set(Object.values(m.spot)).size === 15 && m.goal === 2, "the match starts for everybody, each at a place of their own");
+    await wait(350); ok(L[3].last("rev")?.ms === 5000 && L[3].last("rev").next > 0, "everybody is shown for 5 s, again and again");
+    A.send({ t: "hit", to: id[1], dmg: 1 }); await wait(50); ok(L[1].last("hurt").dmg === 1, "hits count in full"); L[1].send({ t: "ko", by: id[0] }); L[1].send({ t: "ko", by: id[0] }); await wait(60); ok(L[5].last("dm").k[id[0]] === 1 && L[5].last("dm").d[id[1]] === 1 && !L[1].last("hunt").dead.length, "a kill counts once, and nobody is out");
+    L[1].send({ t: "s", ts: Date.now(), p: [1, 0, 1], h: 1 }); await wait(30); L[1].send({ t: "ko", by: id[0] }); await wait(60); const e = L[9].last("dm"); ok(!e.on && e.ev?.win?.[0] === id[0] && e.k[id[0]] === 2, "the second kill reaches the goal: the match is over"); L.forEach(x => x.send({ t: "leave" })); }
 } catch (e) { ok(false, "ran through", e.stack); }
 srv.kill(); console.log(fails ? `${fails} FAILED` : "all passed"); process.exit(fails ? 1 : 0);

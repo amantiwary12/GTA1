@@ -15,7 +15,7 @@ services:
       - key: MONGO_DB
         value: hilltop_game
       - key: TEAM_MAX
-        value: "4"
+        value: "15"
       - key: FRIENDLY_FIRE
         value: "0.5"
       - key: KEEP_DAYS

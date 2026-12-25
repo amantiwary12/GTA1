@@ -13,7 +13,7 @@ let code = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].pop
 code = 'import "./stubs.mjs";\n' + code.replace("new THREE.WebGLRenderer(", "globalThis.__makeRenderer(");
 code += `\nglobalThis.__T = { NET, netOn, netSample, netBodies, CHAT, TEAMUI, teamToggle, chatAdd, P, PL, WANT, drivables, startPlay, warBodies, damageBody,
   fireShot, milShots, heli, enterVehicle, exitVehicle, rideCandidate, seatTaken, nearestInteraction, mapBlips, keys, THREE, hurtPlayer, onFootNow, placePlayer,
-  terrainHeight, groundY, P_root: () => P.root, camera, GAME, enterRide, exitRide, playAction, pauseGame, resumeGame, netAlive, HUNT };\n`;
+  terrainHeight, groundY, P_root: () => P.root, camera, GAME, enterRide, exitRide, playAction, pauseGame, resumeGame, netAlive, HUNT, DM, dmSpots, crime };\n`;
 writeFileSync(join(here, "team.generated.mjs"), code);
 
 const errors = [];
@@ -181,6 +181,7 @@ T.netOn({ t: "left", id: "m2" });
 frame(5);
 ok(!NET.members.has("m2") && !T.warBodies().some(b => b.kind === "mate"), "a teammate who leaves is gone");
 for (let i = 0; i < 30; i++) frame();
+(await import("./match-check.mjs")).matchCheck(T, NET, frame, ok, sentOf, sent, V3);
 ok(errors.length === 0, "no errors", errors.slice(0, 3).join(" | "));
 console.log(fails ? `${fails} FAILED` : "ALL PASSED");
 process.exit(fails ? 1 : 0);

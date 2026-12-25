@@ -1,0 +1,11 @@
+// the airports at work (tools/airport): the hall, the passengers, a whole flight with you aboard
+export async function airportCheck(T, frame, check) {
+  const { AIRLIFE: L, CREW, P, PL, placePlayer, nearestInteraction, playAction, AIRPORTS, addCash, shellsNear, terrainHeight } = T; addCash(2000); const A = L.slots[0].A, at = (x, z) => { const w = A.toW(x, z); placePlayer(w.x, w.z, A.rot + Math.PI); };
+  at(-90, 118); T.keys.add("w"); let n = 0; while (A.toL(P.root.position).z > 107 && n++ < 700) frame(1); T.keys.delete("w"); check(A.toL(P.root.position).z < 108, `you walk in through the terminal's doors (z ${A.toL(P.root.position).z.toFixed(1)})`);
+  const seen = new Set(), went = new Set(); let gap = 1e9, step = 0; const last = new Map(); let boarded = false;
+  const f = L.planes[0], from = f.at; at(from.x, 78); n = 0; let bad = "";
+  while (n++ < 24000) { for (const p of L.folk) if (p.A.near) seen.add(p.st); for (const p of L.planes) { const g = p.u.g.position, l = last.get(p); if (l) step = Math.max(step, l.distanceTo(g)); last.set(p, g.clone()); if (p.st === "fly" && g.y < terrainHeight(g.x, g.z) - 0.3) bad = `${p.no} at ${g.x.toFixed(0)},${g.z.toFixed(0)}: ${(terrainHeight(g.x, g.z) - g.y).toFixed(1)} m under`; for (const q of L.planes) if (q !== p) gap = Math.min(gap, g.distanceTo(q.u.g.position)); went.add(p.no + p.st); }
+    if (!boarded && f.at === from && L.boarding(f)) { const it = nearestInteraction(); if (it?.label?.startsWith("Fly to")) { it.act(); boarded = P.ride === f.u; } } if (boarded && f.st === "gate" && f.at !== from && f.t > 14) break; n % 40 ? L.update(1 / 60) : frame(1); }
+  check(boarded, "F at the gate buys a seat on a flight"); check(["home", "lounge", "board", "arrive"].every(s => seen.has(s)), `passengers arrive, wait, board and fetch their bags (${[...seen].join(", ")})`); check(P.ride === f.u && f.at !== from, `the plane takes you to ${L.name(f.at.A)} (${(n / 60).toFixed(0)} s)`); check(!bad, `no plane flies through the land ${bad}`); check(gap > 25, `planes keep apart (nearest ${gap.toFixed(0)} m)`); check(step < 4, `they move smoothly (at most ${step.toFixed(1)} m a frame)`);
+  playAction(); frame(5); check(!P.ride && P.root.visible && f.at.A.dist(P.root.position) < 1, "and you get off at the gate there");
+}

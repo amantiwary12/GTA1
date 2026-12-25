@@ -81,11 +81,11 @@
   const layBeast = (p, k, yaw = rnd() * 6.28, sink = 0.12, s = rr(0.9, 1.15)) => { const h = [1.35, 1.85, 1.5, 2.9][k], w = [0.33, 0.36, 0.3, 0.75][k]; put(BEASTS[k], p.x, p.y + w * 0.75 - sink * h * 0.3, p.z, yaw, s, 0, 1.38, boneMat, rr(0.85, 1.05)); };
   const group = new THREE.Group(); scene.add(group); DES.group = group;
   // the dead lie everywhere, more of them near the road (they were trying to get out)
-  for (let i = 0; i < 260; i++) { const p = random(540, 7); if (!p) continue; const k = Math.floor(rnd() * 6); if (flatAt(p.x, p.z) > 0.5 && k < 5) continue; put(HUMANS_G[k], p.x, p.y, p.z, rnd() * 6.28, rr(0.94, 1.06), 0, 0, boneMat, rr(0.8, 1.05)); }
+  for (let i = 0; i < 540; i++) { const p = random(800, 7); if (!p) continue; const k = Math.floor(rnd() * 6); if (flatAt(p.x, p.z) > 0.5 && k < 5) continue; put(HUMANS_G[k], p.x, p.y, p.z, rnd() * 6.28, rr(0.94, 1.06), 0, 0, boneMat, rr(0.8, 1.05)); }
   const road = SPANS.plan.find(q => q.name === "Registan Road")?.pts ?? [];
   for (let i = 30; i < road.length - 30; i += 3) { const p = road[i], [a, b] = desAB(p.x, p.z), sd = i % 2 ? 1 : -1, d = rr(7, 15); if (desEdge(p.x, p.z) > -10 || desGorge(a, b) > 0) continue; const q = spot(a, b + sd * d); if (rnd() < 0.55) put(HUMANS_G[Math.floor(rnd() * 6)], q.x, q.y, q.z, rnd() * 6.28, 1, 0, 0, boneMat, rr(0.85, 1.05)); else put(rnd() < 0.5 ? SKULL : HORNED, q.x, q.y, q.z, rnd() * 6.28, rr(1, 1.3)); }
-  for (let i = 0; i < 84; i++) { const p = random(520, 9); if (p && flatAt(p.x, p.z) < 0.6) layBeast(p, [0, 0, 1, 1, 2, 3][Math.floor(rnd() * 6)]); }
-  for (let i = 0; i < 48; i++) { const p = random(500, 9); if (!p) continue; for (let k = 0; k < 9; k++) { const x = p.x + rr(-1.1, 1.1), z = p.z + rr(-1.1, 1.1); put(rnd() < 0.55 ? SKULL : LONGBONE, x, terrainHeight(x, z) - 0.02 + (k > 6 ? 0.14 : 0), z, rnd() * 6.28, rr(0.9, 1.2), rr(-0.4, 0.4)); } }   // heaps of skulls
+  for (let i = 0; i < 175; i++) { const p = random(780, 9); if (p && flatAt(p.x, p.z) < 0.6) layBeast(p, [0, 0, 1, 1, 2, 3][Math.floor(rnd() * 6)]); }
+  for (let i = 0; i < 95; i++) { const p = random(760, 9); if (!p) continue; for (let k = 0; k < 9; k++) { const x = p.x + rr(-1.1, 1.1), z = p.z + rr(-1.1, 1.1); put(rnd() < 0.55 ? SKULL : LONGBONE, x, terrainHeight(x, z) - 0.02 + (k > 6 ? 0.14 : 0), z, rnd() * 6.28, rr(0.9, 1.2), rr(-0.4, 0.4)); } }   // heaps of skulls
   // where they fell together: round the bus, the well, the graveyard gate and in five places beside the road
   { const mid = road.filter(p => desEdge(p.x, p.z) < -60), at = [[-172, 40, 13], [-30, 165, 24], [-6, -118, 18], ...[0.12, 0.3, 0.46, 0.7, 0.88].map((k, i) => { const q = mid[Math.floor(k * mid.length)]; if (!q) return null; const [a, b] = desAB(q.x, q.z); return [a, b + (i % 2 ? 17 : -17), 11]; }).filter(Boolean)];
     for (const [a, b, r] of at) for (let i = 0; i < 26; i++) { const t = rnd() * 6.283, d = 3 + Math.sqrt(rnd()) * r, p = spot(a + Math.cos(t) * d, b + Math.sin(t) * d), k = rnd(); if (roadD(p.x, p.z) < 6 || flatAt(p.x, p.z) > 0.6) continue;
@@ -116,10 +116,24 @@
 
   // ---- trees, rocks ----
   const TREE3 = [0, 1, 2, 3].map(deadTree3), rocks = [0, 1, 2, 3].map(k => rockGeo(k + 60, 2)), DROCK = detailMat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), "cave");      // (bare rock: no moss out here)
-  for (let i = 0; i < 74; i++) { const p = random(560, 10); if (!p || flatAt(p.x, p.z) > 0.7) continue; put(TREE3[i % 4], p.x, p.y, p.z, rnd() * 6.28, rr(0.8, 1.5)); addPost(p.x, p.z, 0.3); }
+  for (let i = 0; i < 155; i++) { const p = random(820, 10); if (!p || flatAt(p.x, p.z) > 0.7) continue; put(TREE3[i % 4], p.x, p.y, p.z, rnd() * 6.28, rr(0.8, 1.5)); addPost(p.x, p.z, 0.3); }
   const red = (p, s, sy) => { if (!lists.has(rocks[0])) for (const g of rocks) lists.set(g, { mat: DROCK, L: [], red: true }); const g = rocks[Math.floor(rnd() * 4)]; lists.get(g).L.push([new THREE.Matrix4().compose(V(p.x, p.y - s * 0.25, p.z), new THREE.Quaternion().setFromAxisAngle(UP, rnd() * 6.28), V(s, s * sy, s)), rr(0.85, 1.1)]); if (s > 0.9) addPost(p.x, p.z, s * 0.8); };
-  for (let i = 0; i < 100; i++) { const p = random(590, 11); if (p) red(p, rr(0.4, 2.2), rr(0.7, 1.2)); }
-  for (let i = 0; i < 15; i++) { const p = random(560, 30); if (p && Math.abs(desAB(p.x, p.z)[0] - DES.ga) > 70) for (let k = 0; k < 3; k++) { const x = p.x + k * rr(-5, 5), z = p.z + k * rr(-5, 5); red({ x, z, y: terrainHeight(x, z) }, rr(3, 5) / (1 + k * 0.5), rr(2.4, 3.6)); } }   // red stone spires
+  for (let i = 0; i < 205; i++) { const p = random(850, 11); if (p) red(p, rr(0.4, 2.2), rr(0.7, 1.2)); }
+  for (let i = 0; i < 34; i++) { const p = random(820, 30); if (p && Math.abs(desAB(p.x, p.z)[0] - DES.ga) > 70) for (let k = 0; k < 3; k++) { const x = p.x + k * rr(-5, 5), z = p.z + k * rr(-5, 5); red({ x, z, y: terrainHeight(x, z) }, rr(3, 5) / (1 + k * 0.5), rr(2.4, 3.6)); } }   // red stone spires
+
+  // ---- the great dune sea (DES.sea), past the Frontier Road: its dead, its red stone, and what stands out there ----
+  const far = clear => { for (let k = 0; k < 60; k++) { const t = rnd() * 6.283, r = Math.sqrt(rnd()), p = spot(DES.sea.a + Math.cos(t) * r * DES.sea.ra, Math.sin(t) * r * DES.sea.rb); if (edgeD(p.x, p.z) > 3040 && roadD(p.x, p.z) > clear && desEdge(p.x, p.z) < -25) return p; } return null; };
+  for (let i = 0; i < 260; i++) { const p = far(8); if (p) put(HUMANS_G[i % 6], p.x, p.y, p.z, rnd() * 6.28, rr(0.94, 1.06), 0, 0, boneMat, rr(0.8, 1.05)); }
+  for (let i = 0; i < 130; i++) { const p = far(9); if (p && flatAt(p.x, p.z) < 0.6) layBeast(p, [0, 1, 1, 2, 3][i % 5]); }
+  for (let i = 0; i < 60; i++) { const p = far(9); if (p) for (let k = 0; k < 7; k++) { const x = p.x + rr(-1.1, 1.1), z = p.z + rr(-1.1, 1.1); put(k % 2 ? SKULL : LONGBONE, x, terrainHeight(x, z), z, rnd() * 6.28, rr(0.9, 1.2), rr(-0.4, 0.4)); } }
+  for (let i = 0; i < 90; i++) { const p = far(10); if (p && flatAt(p.x, p.z) < 0.7) { put(TREE3[i % 4], p.x, p.y, p.z, rnd() * 6.28, rr(0.8, 1.5)); addPost(p.x, p.z, 0.3); } }
+  for (let i = 0; i < 150; i++) { const p = far(11); if (p) red(p, rr(0.5, 2.4), rr(0.7, 1.2)); }
+  for (let i = 0; i < 46; i++) { const p = far(34); if (p) for (let k = 0; k < 4; k++) { const x = p.x + k * rr(-6, 6), z = p.z + k * rr(-6, 6); red({ x, z, y: terrainHeight(x, z) }, rr(4, 7.5) / (1 + k * 0.45), rr(2.4, 4)); } }      // red stone towers
+  // the great serpent, swimming through the dunes round the dry lake: hoops of ribs you can drive through, and its skull
+  { const K = kit(), c = DES.lake, n = 84, at = t => { const w = t * 2.5 + 2.2, r = 170 + 26 * Math.sin(t * 9), p = spot(c.a + Math.cos(w) * r, c.b + Math.sin(w) * r); p.y += 9 * Math.sin(t * 15) + 5; return p; }, O = at(0.5); DES.serpent = O;
+    for (let i = 0; i <= n; i++) { const t = i / n, p = at(t), q = at(t + 0.004), f = V(q.x - p.x, 0, q.z - p.z).normalize(), k = V(-f.z, 0, f.x), s = 0.7 + 1.15 * Math.sin(Math.min(1, t * 1.25 + 0.12) * 2.6), L = (x, y, z = 0) => V(p.x - O.x + k.x * x + f.x * z, p.y + y, p.z - O.z + k.z * x + f.z * z); K.ball(L(0, 0), 0.95 * s, BONE, 1.2, 0.9, 1.2); K.stick(L(0, 0), L(0, 2 * s, -0.8), 0.3 * s, OLD, 0.05); const e = at(Math.min(1.02, t + 1 / n)); K.stick(L(0, 0), V(e.x - O.x, e.y, e.z - O.z), 0.42 * s, OLD); for (const sd of [-1, 1]) K.tube([L(0, 0), L(sd * 3 * s, -0.4 * s, 0.4), L(sd * 4 * s, -3.4 * s, 1), L(sd * 2.4 * s, -6.6 * s, 1.4)], 0.24 * s, BONE, 9, 6); }
+    const h = at(1.03), g0 = at(1.0), hy = Math.atan2(h.x - g0.x, h.z - g0.z), M5 = mat4(h.x - O.x, h.y + 0.4, h.z - O.z, 0.25, hy, 0, 1.7), A = (g, c2) => K.add(g, c2, M5); A(new THREE.SphereGeometry(2.4, 14, 10).scale(1, 0.7, 1.2)); A(new THREE.CylinderGeometry(0.8, 2.1, 5.6, 12).rotateX(Math.PI / 2).scale(1, 0.5, 1).translate(0, -0.1, 4)); for (const s of [-1, 1]) { A(new THREE.BoxGeometry(0.45, 0.5, 6.4).rotateX(0.24).translate(s * 1.2, -2.1, 3.2)); A(new THREE.SphereGeometry(0.75, 9, 7).translate(s * 1.5, 0.6, 1.8), DARK); for (let k = 0; k < 6; k++) A(new THREE.ConeGeometry(0.17, k === 4 ? 2.1 : 0.9, 6).rotateX(Math.PI).translate(s * (1.35 - k * 0.13), -1.0, 2.4 + k * 0.85)); A(new THREE.ConeGeometry(0.4, 3.6, 7).rotateX(-1.8).translate(s * 1.3, 1.6, -2.4), OLD); }
+    const m = new THREE.Mesh(K.out(), boneMat); m.position.set(O.x, 0, O.z); m.castShadow = m.receiveShadow = true; group.add(m); for (let i = 0; i <= n; i++) { const p = at(i / n); const up = p.y - terrainHeight(p.x, p.z); if (up > 0.7 && up < 1.5) addPost(p.x, p.z, 1); } }
 
   // ---- the village the sand took (b +150), its well and chhatri ----
   const MUD = vtm(VT.mud, 0xffffff, { rough: 1 }), SST = vtm(VT.stone, 0xffffff, { bump: 0.5 }), WOOD = VM.rotWood, clear = std(0x0b0908, { roughness: 1 });
@@ -142,6 +156,11 @@
     else { const m = box(g, 0.14, 1.5, 0.14, WOOD, 0, -0.2, -1.1); m.rotation.z = rr(-0.3, 0.3); addMesh(m, new THREE.BoxGeometry(0.8, 0.14, 0.12), WOOD, 0, 0.3, 0); }
     if (open) { box(g, 0.9, 0.05, 1.9, clear, 0, 0.0, 0.1); box(g, 0.5, 0.35, 2, MUD, 0.85, -0.08, 0.1); const q = V(0, 0, 0.1).applyAxisAngle(UP, yaw); put(HUMANS_G[3], p.x + q.x, p.y, p.z + q.z, yaw, 1); } else { const m = addMesh(g, new THREE.SphereGeometry(1, 10, 6), MUD, 0, -0.1, 0.1); m.scale.set(0.55, 0.36, 1.1); } }
   { const p = spot(-6, -118), g = sub(deco, p.x, p.y, p.z, Math.PI * 0.25); for (const s of [-1, 1]) box(g, 0.5, 3.6, 0.5, SST, s * 2.3, -0.3, 0); box(g, 5.6, 0.45, 0.5, SST, 0, 3.2, 0); sign(g, "☠  DO NOT WAIT FOR NIGHT  ☠", 4.4, 0, 2.85, 0.28, 0, 0.55, "#2b1c12", "#d8c49a"); for (const s of [-1, 1]) put(SKULL, ...(q => [p.x + q.x, p.y + 3.3, p.z + q.z])(V(s * 2.3, 0, 0).applyAxisAngle(UP, Math.PI * 0.25)), Math.PI * 0.25, 1.7); }
+  // ---- the Temple of the Sand Kings, out by the dry lake: two rows of columns, half of them down, and a gate of red stone ----
+  { const c = DES.lake, T = spot(c.a + 10, c.b + 10), yaw = -0.785, SR = std(0xd6a878, { roughness: 0.95 }); if (typeof REAL !== "undefined") REAL.skin(SR, "block"); DES.temple = T; const loc = (x, z) => { const q = V(x, 0, z).applyAxisAngle(UP, yaw); return [T.x + q.x, T.z + q.z]; };
+    for (const s of [-1, 1]) for (let k = 0; k < 8; k++) { const [x, z] = loc(s * 9, -34 + k * 9), y = terrainHeight(x, z), up = rnd() < 0.62, Hh = up ? 11 : rr(2, 6); cSolid(x, y - 0.4, z, yaw, g => { box(g, 3, 1, 3, SR); for (let j = 0; j * 1.9 < Hh; j++) { const m = cyl(g, 1.05 - j * 0.03, 1.86, SR, 0, 1 + j * 1.9, 0, 16); m.rotation.y = j; } if (up) { box(g, 2.8, 0.5, 2.8, SR, 0, 12.3, 0); } }); if (!up) { const [u, w] = loc(s * 9 + s * 6, -31 + k * 9), v = terrainHeight(u, w); cSolid(u, v, w, yaw + rr(-0.4, 0.4), g => { for (let j = 0; j < 3; j++) { const m = cyl(g, 1, 1.9, SR, -2.2 + j * 2.15, 0.2, 0, 16); m.rotation.z = Math.PI / 2; } }); } if (up && k < 7 && k % 3 === 0) { const [u, w] = loc(s * 9, -29.5 + k * 9); cSolid(u, y + 12.4, w, yaw, g => box(g, 2.4, 1.4, 11, SR)); } }
+    { const [x, z] = loc(0, 42), y = terrainHeight(x, z); cSolid(x, y - 1, z, yaw, g => { for (const s of [-1, 1]) { box(g, 6, 15, 5, SR, s * 8, 0, 0); box(g, 5, 3.4, 4.2, SR, s * 8, 15, 0); box(g, 6.6, 0.7, 5.6, SR, s * 8, 14.6, 0); } box(g, 11, 2.6, 4.4, SR, 0, 10.6, 0); box(g, 13, 0.7, 5, SR, 0, 13.2, 0); }); sign(sub(deco, x, y - 1, z, yaw), "☠  HERE LIE THE KINGS OF SAND  ☠", 8.6, 0, 11.4, 2.35, 0, 1, "#3a2214", "#e6c48c"); }
+    { const [x, z] = loc(0, -40), y = terrainHeight(x, z); cSolid(x, y - 0.5, z, yaw, g => { for (let k = 0; k < 6; k++) box(g, 16 - k * 2, 0.68, 11 - k * 1.2, SR, 0, k * 0.18, 0); box(g, 3.2, 1.3, 1.6, SR, 0, 1.55, 0); }); for (const s of [-1, 1]) put(HUMANS_G[4], ...(q => [q[0], y + 1.1, q[1]])(loc(s * 2.4, -38)), yaw + Math.PI, 1.05); } }
   // ---- the bus that never arrived, by the road ----
   { const p = spot(-172, 40), RUST = VM.rust, D = clear; DES.bus = p;
     for (const [u, w] of [[1.2, 4.4], [-1.2, 4.4], [1.2, -4.4], [-1.2, -4.4]]) { const q = V(u, 0, w).applyAxisAngle(UP, -0.55); p.y = Math.min(p.y, terrainHeight(p.x + q.x, p.z + q.z)); }      // (its lowest wheel on the ground, the rest sunk in)
@@ -154,7 +173,7 @@
   { const p = spot(-205, -14), g = sub(deco, p.x, p.y, p.z, 0.4); box(g, 0.35, 5.2, 0.35, WOOD, 0, -0.4, 0); box(g, 2.6, 0.22, 0.22, WOOD, 1.1, 4.4, 0); addPost(p.x, p.z, 0.4); const c = V(2.1, 0, 0).applyAxisAngle(UP, 0.4); cyl(g, 0.02, 0.9, M.dark, 2.1, 3.5, 0, 4); for (const y of [1.5, 2.5, 3.5]) { const t = addMesh(g, new THREE.TorusGeometry(0.42, 0.025, 4, 14), M.dark, 2.1, y, 0); t.rotation.x = Math.PI / 2; } for (let k = 0; k < 8; k++) cyl(g, 0.018, 2, M.dark, 2.1 + Math.cos(k * 0.785) * 0.42, 1.5, Math.sin(k * 0.785) * 0.42, 4); put(HUMANS_G[2], p.x + c.x, p.y + 1.5, p.z + c.z - 0.1, 0.4, 0.8); }
   mergeStatic(deco); worldUV(deco); for (const c of [...deco.children]) c.updateMatrixWorld(true); DES.deco = deco;
   // ---- all of it as instances (split by quarter, so only what's in view is drawn) ----
-  { const col = new THREE.Color(); for (const [geo, { mat, L, red }] of lists) { const Q = new Map(); for (const e of L) { const m = e[0].elements, [a, b] = desAB(m[12], m[14]), k = Math.floor((a + 600) / 300) * 9 + Math.floor((b + 600) / 300); (Q.get(k) ?? Q.set(k, []).get(k)).push(e); }
+  { const col = new THREE.Color(); for (const [geo, { mat, L, red }] of lists) { const Q = new Map(); for (const e of L) { const m = e[0].elements, [a, b] = desAB(m[12], m[14]), k = Math.floor((a + 1500) / 300) * 40 + Math.floor((b + 1500) / 300); (Q.get(k) ?? Q.set(k, []).get(k)).push(e); }
     for (const list of Q.values()) { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([m, t], i) => { im.setMatrixAt(i, m); im.setColorAt(i, red ? col.setRGB(1.25 * t, 0.82 * t, 0.58 * t) : col.setRGB(t, t, t)); }); im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); group.add(im); } }
     DES.count = [...lists.values()].reduce((n, l) => n + l.L.length, 0); }
 
@@ -163,10 +182,11 @@
   const RIG = { torso: part(K => K.torso()), head: part(K => K.skull(mat4(0, 0.1, 0.02), 1.12)), arm: part(K => K.limb(V(0, 0, 0), V(0, -0.29, 0), 0.022)), fore: part(K => { K.limb(V(0, 0, 0), V(0, -0.27, 0), 0.017); for (let k = -2; k <= 2; k++) K.tube([V(0, -0.27, 0), V(k * 0.02, -0.36, 0.01), V(k * 0.028, -0.43, 0.05)], 0.008, BONE, 4, 4); }),
     thigh: part(K => K.limb(V(0, 0, 0), V(0, -0.43, 0), 0.028)), shin: part(K => { K.limb(V(0, 0, 0), V(0, -0.43, 0), 0.021); K.stick(V(0, -0.45, -0.03), V(0, -0.47, 0.18), 0.024); }) };
   const glow = new THREE.MeshBasicMaterial({ color: 0xff3a18 }), EYE = mergeGeometries([-1, 1].map(s => new THREE.SphereGeometry(0.013, 6, 4).translate(s * 0.045, 0.128, 0.128)));
-  DES.dead = [...Array(9)].map((_, i) => { const g = new THREE.Group(), mk = (geo, p, x, y, z) => { const m = new THREE.Mesh(geo, boneMat); m.position.set(x, y, z); m.castShadow = true; p.add(m); return m; };
+  DES.dead = [...Array(14)].map((_, i) => { const g = new THREE.Group(), mk = (geo, p, x, y, z) => { const m = new THREE.Mesh(geo, boneMat); m.position.set(x, y, z); m.castShadow = true; p.add(m); return m; };
     const hip = new THREE.Group(); hip.position.y = 0.92; g.add(hip); const torso = mk(RIG.torso, hip, 0, 0, 0), head = mk(RIG.head, torso, 0, 0.56, 0), eyes = new THREE.Mesh(EYE, glow); head.add(eyes);
     const limb = (a, b, p, x, y, l) => { const u = mk(a, p, x, y, 0); return [u, mk(b, u, 0, l, 0)]; }, arms = [-1, 1].map(s => limb(RIG.arm, RIG.fore, torso, s * 0.2, 0.49, -0.29)), legs = [-1, 1].map(s => limb(RIG.thigh, RIG.shin, hip, s * 0.1, -0.02, -0.43));
     g.visible = false; scene.add(g); return { g, hip, torso, head, eyes, arms, legs, mode: "under", t: rr(0, 4), hp: 1, x: 0, z: 0, y: 0, yaw: 0, ph: rr(0, 6), sp: rr(0.85, 1.2), hitT: 0, i, skel: true }; });
+  DES.tools = { kit, mat4, boneMat, RIG, glow, BONE, OLD, DARK, HUMANS_G };        // (for the monsters: monsters.js)
   // vultures, dust devils, blowing sand, eyes in the dark
   { const wing = new THREE.BufferGeometry(); wing.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0.3, 0, 0, -0.35, 1.5, 0.15, -0.3, 0, 0, 0.3, 1.5, 0.15, -0.3, 1.35, 0.15, 0.15], 3)); wing.computeVertexNormals(); const vm = new THREE.MeshStandardMaterial({ color: 0x1c1613, roughness: 1, side: THREE.DoubleSide });
     DES.birds = [...Array(8)].map((_, i) => { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 7, 5).scale(0.8, 0.7, 2.2), vm), w = [1, -1].map(s => { const m = new THREE.Mesh(wing, vm); m.scale.x = s; g.add(m); return m; }); g.add(b); scene.add(g); return { g, w, r: 18 + i * 6, h: 34 + (i * 7) % 20, a: i * 1.7, sp: 0.2 + (i % 3) * 0.04 }; });
@@ -174,7 +194,7 @@
     const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 2); DES.devTex = tex; const dm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.55 });
     DES.devils = [0, 1, 2].map(i => { const g = new THREE.Group(); for (const [r0, r1, h] of [[0.7, 3.2, 17], [1.3, 4.6, 12]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, h, 14, 5, true), dm); c.position.y = h / 2 - 0.4; g.add(c); } scene.add(g); return { g, a: i * 2.1, r: 150 + i * 70 }; });
     const N = 420, p = new Float32Array(N * 3); for (let i = 0; i < N * 3; i++) p[i] = rr(-26, 26); const dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(p, 3)); DES.sand = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xe2c08c, size: 0.09, transparent: true, opacity: 0.6, depthWrite: false })); DES.sand.frustumCulled = false; scene.add(DES.sand);
-    const E2 = [], at = []; for (let i = 0; i < 46; i++) { const q = random(520, 16); if (!q) continue; at.push(q); const a = rnd() * 6.28; for (const s of [-1, 1]) E2.push(q.x + Math.cos(a) * 0.09 * s, q.y + rr(0.5, 1.5), q.z + Math.sin(a) * 0.09 * s); E2[E2.length - 2] = E2[E2.length - 5]; } const eg = new THREE.BufferGeometry(); eg.setAttribute("position", new THREE.Float32BufferAttribute(E2, 3)); DES.eyeAt = at; DES.eyeY = E2.filter((_, i) => i % 6 === 1);
+    const E2 = [], at = []; for (let i = 0; i < 90; i++) { const q = random(780, 16); if (!q) continue; at.push(q); const a = rnd() * 6.28; for (const s of [-1, 1]) E2.push(q.x + Math.cos(a) * 0.09 * s, q.y + rr(0.5, 1.5), q.z + Math.sin(a) * 0.09 * s); E2[E2.length - 2] = E2[E2.length - 5]; } const eg = new THREE.BufferGeometry(); eg.setAttribute("position", new THREE.Float32BufferAttribute(E2, 3)); DES.eyeAt = at; DES.eyeY = E2.filter((_, i) => i % 6 === 1);
     DES.eyes = new THREE.Points(eg, new THREE.PointsMaterial({ color: 0x9dff6a, size: 0.13, fog: true })); scene.add(DES.eyes); eg.computeBoundingSphere(); }
   for (const o of [group, deco, ...DES.birds.map(b => b.g), ...DES.devils.map(d => d.g), DES.sand, DES.eyes]) o.visible = false;
 }
@@ -182,10 +202,10 @@ Object.assign(DES, { k: 0, storm: 0, stormT: 100, snd: null, whisperT: 8, near: 
 const DES_DAY = new THREE.Color(0xd8b384), DES_NIGHT = new THREE.Color(0x150d10), DES_STORM = new THREE.Color(0xa8733c), _desC = new THREE.Color();
 const desNight = () => 1 - smooth(-0.12, 0.3, Math.sin(((dayHour - 6) / 12) * Math.PI));
 const desGround = (x, z, y) => Math.max(terrainHeight(x, z), deckY(x, z, y));
-function desertBodies(out) { if (DES.near) for (const s of DES.dead) if (s.mode === "rise" || s.mode === "walk") out.push({ o: s, kind: "skel", x: s.x, y: s.g.position.y + 1.05, z: s.z, r: 0.5 }); }
-function desertHit(s, dmg) { if (s.mode === "fall" || s.mode === "under") return; s.hp -= dmg > 0.2 ? 1 : 0.4; s.stun = 0.35; if (s.hp <= 0) desertFall(s); else desertSound("rattle", s.g.position, 0.6); }
+function desertBodies(out) { if (DES.near) for (const s of DES.dead) if (s.mode === "rise" || s.mode === "walk") out.push({ o: s, kind: "skel", x: s.x, y: s.g.position.y + 1.05, z: s.z, r: 0.5 }); if (DES.near) monsterBodies(out); }
+function desertHit(s, dmg) { if (s.mon) { monsterHit(s, dmg); return; } if (s.mode === "fall" || s.mode === "under") return; s.hp -= dmg > 0.2 ? 1 : 0.4; s.stun = 0.35; if (s.hp <= 0) desertFall(s); else desertSound("rattle", s.g.position, 0.6); }
 function desertFall(s) { s.mode = "fall"; s.t = 0; DES.kills++; desertSound("rattle", s.g.position, 1.2); for (let i = 0; i < 5; i++) puff(V(s.x, s.g.position.y + 0.6, s.z), DES.dust, 0.35, 0.9, V((Math.random() - 0.5) * 3, 1 + Math.random() * 1.5, (Math.random() - 0.5) * 3), 2, 0.5); }
-function desertReset() { for (const s of DES.dead) { s.mode = "under"; s.t = 3; s.g.visible = false; } DES.storm = 0; DES.stormT = 100; DES.kills = 0; }
+function desertReset() { for (const s of DES.dead) { s.mode = "under"; s.t = 3; s.g.visible = false; } DES.storm = 0; DES.stormT = 100; DES.kills = 0; monsterReset(); }
 // wind (a loop whose loudness follows how deep in you are), whispers, bones knocking together
 function desertSound(kind, at, k = 1) {
   if (!audio) return; const { ctx, master } = audio, t = ctx.currentTime, d = at ? camera.position.distanceTo(at) : 4, v = k / (1 + d * 0.12); if (v < 0.02) return;
@@ -199,12 +219,13 @@ function desertWind() {
   const t = ctx.currentTime; DES.snd.g.gain.setTargetAtTime(DES.k * (0.1 + 0.22 * DES.storm + 0.04 * Math.sin(t * 0.7)), t, 0.4); DES.snd.f.frequency.setTargetAtTime(330 + 150 * Math.sin(t * 0.43) + 90 * Math.sin(t * 1.13) + 260 * DES.storm, t, 0.3);
 }
 function updateDesert(dt, t) {
-  const f = P.active ? playerPos() : controls.target, e = desEdge(f.x, f.z), cd = Math.hypot(camera.position.x - DES.x, camera.position.z - DES.z), near = cd < 1500, close = near && cd < 1000;
+  const f = P.active ? playerPos() : controls.target, e = desEdge(f.x, f.z), cd = Math.hypot(camera.position.x - DES.x, camera.position.z - DES.z), near = cd < 1800 || desEdge(camera.position.x, camera.position.z) < 700, close = near && cd < 1250;
   const N = desNight(), high = 1 - smooth(60, 200, f.y - DES.y); DES.dust = N > 0.6 ? 0x3a3029 : N > 0.25 ? 0x7d6648 : 0xc9a878;
   DES.k += ((1 - smooth(-90, 130, e)) * high - DES.k) * Math.min(1, dt * 1.5); if (DES.k < 0.002) DES.k = 0;
   DES.group.visible = DES.deco.visible = near; DES.near = e < 60; desertWind();
   for (const o of [...DES.birds, ...DES.devils]) o.g.visible = close && N < 0.6; DES.sand.visible = DES.k > 0.1; DES.eyes.visible = close && N > 0.55;
-  if (!near) { for (const s of DES.dead) s.g.visible = false; return; }
+  if (!near) { for (const s of DES.dead) s.g.visible = false; if (DES.wasNear) { DES.wasNear = false; monsterReset(); MON.pitG.visible = false; } return; }
+  DES.wasNear = true;
   // the light and the haze; every few minutes a sandstorm blows through
   if (DES.k > 0) {
     DES.stormT -= dt; if (DES.stormT < -32) DES.stormT = 150 + Math.random() * 90; const want = DES.stormT < 0 && DES.stormT > -26 ? 1 : 0; if (want && !DES.warned) feed("🌪️ A sandstorm is coming in. You can hardly see the road."); DES.warned = !!want; DES.storm += (want - DES.storm) * Math.min(1, dt * 0.35);
@@ -221,7 +242,8 @@ function updateDesert(dt, t) {
   }
   if (DES.eyes.visible && (DES.eyeT = (DES.eyeT ?? 0) - dt) < 0) { DES.eyeT = 0.15; const a = DES.eyes.geometry.attributes.position; DES.eyeAt.forEach((q, i) => { const show = Math.hypot(q.x - f.x, q.z - f.z) > 22 && Math.sin(t * 0.6 + i * 2.7) > -0.75; for (const j of [0, 1]) a.setY(i * 2 + j, show ? DES.eyeY[i] : -500); }); a.needsUpdate = true; }   // (they shut as you come close)
   // the Restless
-  const foot = onFootNow() && !PL.dead, here = P.active && e < -15 && high > 0.5, grave = Math.hypot(f.x - DES.graves.x, f.z - DES.graves.z) < 62, many = !here ? 0 : N > 0.6 ? 9 : grave ? 4 : 0, car = P.vehicle; let up = 0;
+  const foot = onFootNow() && !PL.dead, here = P.active && e < -15 && high > 0.5, grave = Math.hypot(f.x - DES.graves.x, f.z - DES.graves.z) < 62, many = !here ? 0 : N > 0.6 ? 14 : grave ? 6 : e < -200 ? 3 : 0, car = P.vehicle; let up = 0;
+  updateMonsters(dt, t, { f, e, N, here, foot, car });
   for (const s of DES.dead) if (s.mode !== "under" && s.mode !== "fall") up++;
   for (const s of DES.dead) {
     s.t += dt; const g = s.g;

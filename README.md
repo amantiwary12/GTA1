@@ -23,7 +23,11 @@ Double-clicking `factory3d.html` (`file://`) works too: the characters then load
 
 You need an internet connection: Three.js loads from jsDelivr.
 
-## Team play (online, up to 4 players)
+### On a phone or tablet
+
+Open the same link and hold it sideways. The left thumb walks and steers, dragging anywhere else looks round, and the buttons change with what you are doing (⚙️ explains them). *Add to Home Screen* gives it an icon and the whole screen. The first loading takes a while; a phone with 6 GB of memory or more is best.
+
+## Team play (online, up to 15 players)
 
 One player makes a team and gets a 6-letter **team code**; friends join with it and you all play in the same world. You see each other as your own characters with name tags and minimap arrows, can drive, fly and ride together (G rides in a teammate's car), and talk in **team chat** (Enter or T). Friendly fire is on at half damage.
 
@@ -39,7 +43,7 @@ npm start                   # http://localhost:8080/
 - **Friends on the same Wi-Fi:** open `http://<this PC's IP>:8080/`.
 - **Friends anywhere:** host the server online. With [Render](https://render.com): *New → Blueprint →* this repo (`render.yaml`), then set `MONGO_URL` under *Environment*. Share the address it gives you. This game's own server is <https://hilltop-factory.onrender.com> (free plan: the first visit after a quiet spell takes about a minute). The GitHub Pages copy uses it through `NET_DEFAULT` in the page; change that if you host your own.
 - **MongoDB** (optional) keeps a running game and its chat, so it survives a server restart. When the game ends, or everybody leaves, the messages are deleted. Give the server its own database user that may only use `hilltop_game`. Without it everything lives in memory. On MongoDB Atlas, allow the server's IP under *Network Access*.
-- Settings (`server/.env`): `TEAM_MAX` (players per team, default 4), `FRIENDLY_FIRE` (0 = off, 1 = full damage; default 0.5), `KEEP_DAYS`, `ALLOWED_ORIGINS`.
+- Settings (`server/.env`): `TEAM_MAX` (players per team, default 15), `FRIENDLY_FIRE` (0 = off, 1 = full damage; default 0.5), `KEEP_DAYS`, `ALLOWED_ORIGINS`.
 - Never commit `server/.env`: it's in `.gitignore`.
 
 ## The Great Goose Chase

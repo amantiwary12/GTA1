@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const html = readFileSync(join(here, "..", "factory3d.html"), "utf8");
+const html = readFileSync(join(here, "..", process.env.PAGE ?? "factory3d.html"), "utf8");
 let code = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].pop()[1];
 code = 'import "./stubs.mjs";\n' + code.replace("new THREE.WebGLRenderer(", "globalThis.__makeRenderer(");
 code += `\nglobalThis.__T = { RIDGE, tunnelTop, glassState, glassStrike, panesOf, isGlassMesh, GLASS, buildings, rayHit, terrainHeight0, PADS, CAVE, RIVER, RIVER_BOATS, enterBoat, riverQ, waterLevelAt, damageBody, repairVehicle, CORPSES, PHONE, AIRPORTS, AIRSEC, JSPEC, resetUnit, MIL_SITES, CAMP, ANNEX, HIDE, siteAt, aimOdds, losTo, inHideout, SEA, edgeD, WORLD, TROADS, deepWaterAt, scene, villagers, npcBodies, killNPC, canDriveBy, enterVehicle, exitVehicle, vehicles, heli, pboat, restoreVehicles, chaseCounts, updateChaseHUD, chaseEl, parked, towQueue, incidents, walkers, goToTown, TOWNS, milUnits, GUNS, WPN, selectWeapon, fireWeapon, moneyInteraction, startRob, ARMOURY, BASE_GRACE, toughness, HWY, addCash, townFolk, openShop, closeShop, SHOPUI, armedView, MAPX, routeTo, BARRIERS, restoreBase, milSoldiers, milTurrets, resetUnit, toggleBigMap, setWaypoint, THREE, P, keys, startPlay, villageHomes, villageDoors, homeAt, VC, camera, terrainHeight, groundUnder, shellsNear,

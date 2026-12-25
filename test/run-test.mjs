@@ -14,7 +14,7 @@ const html = readFileSync(join(here, "..", process.env.PAGE ?? "factory3d.html")
 let code = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].pop()[1];
 code = 'import "./stubs.mjs";\n' + code.replace("new THREE.WebGLRenderer(", "globalThis.__makeRenderer(");
 // hand the test what it needs from inside the module
-code += `\nglobalThis.__T = { DES, SPANS, desW, desEdge, desertReset, heliFloor, NET, netOn, netMember, netSample, netDrive, updateNet, netHitBody, netHurt, netShots, netReset, netBodies, chatAdd, CHAT, TEAMUI, teamToggle, HUMANS, HUMAN_FIGS, NPC_MODELS, humanModel, RIDGE, tunnelTop, glassState, glassStrike, panesOf, isGlassMesh, GLASS, buildings, rayHit, terrainHeight0, PADS, CAVE, RIVER, RIVER_BOATS, enterBoat, riverQ, waterLevelAt, damageBody, repairVehicle, CORPSES, PHONE, AIRPORTS, AIRSEC, JSPEC, resetUnit, MIL_SITES, CAMP, ANNEX, HIDE, siteAt, aimOdds, losTo, inHideout, SEA, edgeD, WORLD, TROADS, deepWaterAt, scene, villagers, npcBodies, killNPC, canDriveBy, enterVehicle, exitVehicle, vehicles, heli, pboat, restoreVehicles, chaseCounts, updateChaseHUD, chaseEl, parked, towQueue, incidents, walkers, goToTown, TOWNS, milUnits, GUNS, WPN, selectWeapon, fireWeapon, moneyInteraction, startRob, ARMOURY, BASE_GRACE, toughness, HWY, addCash, townFolk, openShop, closeShop, SHOPUI, armedView, MAPX, routeTo, BARRIERS, restoreBase, milSoldiers, milTurrets, resetUnit, toggleBigMap, setWaypoint, THREE, P, keys, startPlay, villageHomes, villageDoors, homeAt, VC, camera, terrainHeight, groundUnder, shellsNear,
+code += `\nglobalThis.__T = { VIEWCUT, cycleWeapon, zoneAt, camera, MAGS, RL, SCOPE, startReload, hitPerson, killNPC, walkers, npcBodies, crosshairPoint, nearestInteraction, placePlayer, boom, ARMS, FX, GUN_PICS, lookOf, changeLook, wheelToggle, WHEEL, SOLAR, sun, DES, SPANS, desW, desEdge, desertReset, heliFloor, NET, netOn, netMember, netSample, netDrive, updateNet, netHitBody, netHurt, netShots, netReset, netBodies, chatAdd, CHAT, TEAMUI, teamToggle, HUMANS, HUMAN_FIGS, NPC_MODELS, humanModel, RIDGE, tunnelTop, glassState, glassStrike, panesOf, isGlassMesh, GLASS, buildings, rayHit, terrainHeight0, PADS, CAVE, RIVER, RIVER_BOATS, enterBoat, riverQ, waterLevelAt, damageBody, repairVehicle, CORPSES, PHONE, AIRPORTS, AIRSEC, JSPEC, resetUnit, MIL_SITES, CAMP, ANNEX, HIDE, siteAt, aimOdds, losTo, inHideout, SEA, edgeD, WORLD, TROADS, deepWaterAt, scene, villagers, npcBodies, killNPC, canDriveBy, enterVehicle, exitVehicle, vehicles, heli, pboat, restoreVehicles, chaseCounts, updateChaseHUD, chaseEl, parked, towQueue, incidents, walkers, goToTown, TOWNS, milUnits, GUNS, WPN, selectWeapon, fireWeapon, moneyInteraction, startRob, ARMOURY, BASE_GRACE, toughness, HWY, addCash, townFolk, openShop, closeShop, SHOPUI, armedView, MAPX, routeTo, BARRIERS, restoreBase, milSoldiers, milTurrets, resetUnit, toggleBigMap, setWaypoint, THREE, P, keys, startPlay, villageHomes, villageDoors, homeAt, VC, camera, terrainHeight, groundUnder, shellsNear,
   heli, placeHeli, exitHeli, playAction, stepSurface, nearestInteraction, startEscape, ESC, boat, jail, JAIL, jailGates, LAKE, JR, JR_DENSE, JR_START, JR_END, jw,
   deepWaterAt, pboat, boatWater, cagePrisoners, CAGE, WORLD_LIMIT, MAP_HALF, yardPrisoners, YARD,
   BASE, MIL_ROAD, mw, milUnits, milFlights, milPatrols, milTargets, milShots, milSilos, milGate, milChute, enterUnit, launchSilo, postsNear, besideCar,
@@ -243,6 +243,18 @@ const local = p => T.jail.worldToLocal(p.clone());
   for (let i = 0; i < 5; i++) frame();
   const lq = local(q.p.g.position);
   check(!q.esc && Math.abs(lq.x - T.YARD.x) < T.YARD.hw && Math.abs(lq.z - T.YARD.z) < T.YARD.hd, `the escapee is back in the yard (local ${lq.x.toFixed(1)}, ${lq.z.toFixed(1)})`);
+}
+
+// the solar array: the followers face the sun, the flower opens by day and folds at night, the panels stop you, roofs carry them
+{
+  const S = T.SOLAR, hour0 = T.getHour(), run = (h, secs) => { for (let i = 0; i < secs * 60; i++) { T.setHour(h); frame(); } }, off = () => { const d = T.sun.position.clone().sub(T.sun.target.position).normalize(); return Math.max(...S.heads.map(h => new T.THREE.Vector3(0, 1, 0).transformDirection(h.tilt.matrixWorld).angleTo(d))); };
+  T.placePlayer(-6, 58, 0); run(9, 14); const am = off(), kw = S.kw, open = S.open; run(15, 14); const pm = off(); run(0, 14); const shut = S.open, night = S.kw;
+  check(am < 0.25 && pm < 0.25, "the solar followers face the sun, morning and afternoon" + ": " + `off by ${am.toFixed(2)} and ${pm.toFixed(2)} rad`);
+  check(open === 1 && shut === 0, "the solar flower opens by day and folds at night" + ": " + `${open} then ${shut}`);
+  check(kw > 8 && night < 0.05, "the panels give power by day, none at night" + ": " + `${kw.toFixed(1)} kW, ${night.toFixed(1)} kW`);
+  T.setHour(12); const p = walk(V3(-18, 0, 54), V3(-18, 0, 44), 4); check(p.z > 49.5 && p.z < 53, "you can't walk through a rack of panels" + ": " + `stopped at z ${p.z.toFixed(1)}`);
+  const roofs = []; T.P.root.parent.traverse(o => { if (o.isMesh && o.name === "worldHouses" && o.material.userData.pv) roofs.push(o); }); const n = roofs.reduce((a, m) => a + m.geometry.attributes.position.count / 6, 0);
+  check(n > 1000, "houses carry panels on their roofs" + ": " + `${n} panels`); T.setHour(hour0);
 }
 
 // Fort Sentinel, the military base: every machine, driving, flying, weapons
@@ -594,7 +606,7 @@ const local = p => T.jail.worldToLocal(p.clone());
   const aimAt = (x, y, z) => { for (let k = 0; k < 4; k++) { frame(); const c = T.camera.position, dx = x - c.x, dy = y - c.y, dz = z - c.z; P.camYaw = Math.atan2(-dx, -dz); P.camPitch = -Math.asin(dy / Math.hypot(dx, dy, dz)); } };
   const vg = T.villagers[0], vp = vg.p.g.getWorldPosition(V3(0, 0, 0));
   P.root.position.set(vp.x + 10, T.terrainHeight(vp.x + 10, vp.z), vp.z); T.selectWeapon(3); run(0.5);
-  check(T.WPN.meshes.rifle?.visible && T.WPN.muzzle && T.WPN.muzzle.distanceTo(P.root.position) < 2.2, "the rifle is in your hands (its muzzle in front of you)");
+  check(T.WPN.meshes["rifle" + T.lookOf("rifle")]?.visible && T.WPN.muzzle && T.WPN.muzzle.distanceTo(P.root.position) < 2.2, "the rifle is in your hands (its muzzle in front of you)");
   T.WPN.aim = true; T.WPN.trigger = true;
   for (let k = 0; k < 60 && !vg.dead; k++) { const q = vg.p.g.getWorldPosition(V3(0, 0, 0)); aimAt(q.x, q.y + 1, q.z); }
   T.WPN.trigger = false; T.WPN.aim = false;
@@ -902,11 +914,37 @@ const local = p => T.jail.worldToLocal(p.clone());
   check(!P.boat, "you get out of the boat");
 }
 
+// the guns (tools/guns): every look builds sound, the kick, the cases, the marks and the blast come and go, looks change and are kept
+{
+  const { ARMS, FX, WPN, GUNS, PL, P } = T; let bad = [];
+  for (const k in ARMS.LOOKS) ARMS.LOOKS[k].forEach((_, i) => {
+    const g = ARMS.make(k, i), u = g.userData; let n = 0, nan = 0;
+    g.traverse(o => { if (o.isMesh) for (const a of ["position", "normal", "aK"]) { const q = o.geometry.attributes[a]; if (a === "position") n += q.count / 3; for (let j = 0; j < q.array.length; j++) if (!Number.isFinite(q.array[j])) nan++; } });
+    if (nan || n < 1500 || n > 20000 || !T.GUN_PICS[k + i] || !(u.muz.z > 0)) bad.push(`${k}${i} (${nan} bad numbers, ${Math.round(n)} triangles)`);
+  });
+  check(!bad.length, `all ${Object.values(ARMS.LOOKS).flat().length} gun looks build and have a picture ${bad.join(", ")}`);
+  T.WANT.peace = true; T.placePlayer(1, 262, Math.PI); T.selectWeapon(3); Object.assign(PL.guns.rifle, { own: true, ammo: 200 }); T.selectWeapon(3); FX.clear();
+  for (let i = 0; i < 20; i++) frame();
+  PL.gunCool = 0; T.fireWeapon(); const kick = WPN.kz, v0 = WPN.kv; frame(); frame();
+  check(kick > 0.01 && v0 > 0 && FX.live.length > 5 && FX.cases.length === 1, `a shot kicks, flashes and throws out its case (kick ${kick.toFixed(3)}, ${FX.live.length} particles, ${FX.cases.length} case)`);
+  for (let i = 0; i < 240; i++) frame();
+  check(WPN.kz < 0.001 && FX.live.length < 5 && FX.mesh.geometry.instanceCount < 10, `then all is still (kick ${WPN.kz.toFixed(4)}, ${FX.live.length} particles)`);
+  const m = WPN.meshes["rifle" + T.lookOf("rifle")], h = P.bones && P.bones.RightHand.getWorldPosition(m.position.clone()).distanceTo(m.position);
+  check(!P.bones || (m.visible && h < 0.16), `the hand is on the grip (${h?.toFixed(3)} m)`);
+  T.boom(P.root.position.clone().add({ x: 25, y: 0, z: 0 }), 3.6, false); frame(); const n = FX.live.length; for (let i = 0; i < 420; i++) frame();
+  check(n > 60 && FX.live.length < 5 && FX.shake < 0.01, `a blast goes up (${n} particles) and clears`);
+  const a = T.lookOf("rifle"); T.changeLook("rifle"); frame(); const b = T.lookOf("rifle"), vis = Object.entries(WPN.meshes).filter(([, x]) => x.visible).map(([k]) => k); T.changeLook("rifle", -1);
+  check(b !== a && vis.length === 1 && vis[0] === "rifle" + b && T.lookOf("rifle") === a, `the next look is the one in your hands (${vis})`);
+  T.selectWeapon(0); frame();
+}
+// magazines and reloading, the cash on bodies, people far off through the scope (real-check.mjs)
+(await import("./real-check.mjs")).realCheck(T, frame, s => { for (let i = 0; i < Math.round(s * 60); i++) frame(); }, check);
+
 // glass: one shot bursts a side window (tempered: little cubes) and only cracks the windscreen (laminated); a repair
 // puts it back. Building glass cracks at the first hit, breaks out at the second, and then you can shoot through.
 {
   const run = s => { for (let i = 0; i < s * 60; i++) frame(); };
-  const car = T.drivables.find(v => v.kind === "car" && !v.police && v !== P.vehicle); car.g.updateMatrixWorld(true);
+  const car = T.drivables.find(v => v.name === "Site car" && v !== P.vehicle); car.g.updateMatrixWorld(true);
   const m = car.g.matrixWorld, W = (x, y, z) => V3(x, y, z).applyMatrix4(m), D = (x, y, z) => V3(x, y, z).transformDirection(m);
   T.damageBody(car, "car", 0.01, W(-0.6, 1.2, -0.3), D(1, 0, 0), { boom: 0.4 }); run(0.6);
   const s1 = T.glassState(car), bits = T.GLASS.cubes.count;
@@ -933,8 +971,8 @@ const local = p => T.jail.worldToLocal(p.clone());
   if (P.vehicle) { T.exitVehicle(); run(2.5); }
   if (P.mil) { T.playAction(); run(1); P.mil = null; }
   T.WANT.peace = true; T.clearWanted(true);
-  const rig = T.RIGS[0], trl = rig?.trailer, dump = T.DUMPERS[0];
-  check(T.RIGS.length === 1 && trl?.hooked && T.DUMPERS.length === 1, "one big rig with its trailer hitched, and one dump truck");
+  const rigs = T.RIGS.filter(r => !r.haul), dumps = T.DUMPERS.filter(d => !d.haul), rig = rigs[0], trl = rig?.trailer, dump = dumps[0];      // (yours, not the freight firms')
+  check(rigs.length === 1 && trl?.hooked && dumps.length === 1, "one big rig with its trailer hitched, and one dump truck");
   const saloon = T.drivables.find(v => v.name === "Ultra-Luxury Saloon" && Math.hypot(v.g.position.x + 10, v.g.position.z - 53) < 1);
   check(!!saloon, "an ultra-luxury saloon parked at the site");
   const pinGap = () => { const [kx, kz] = T.kingpinOf(rig), tp = trl.g.position; return Math.hypot(tp.x + trl.fwd.x * T.TRL.kp - kx, tp.z + trl.fwd.z * T.TRL.kp - kz); };
@@ -1050,9 +1088,10 @@ const local = p => T.jail.worldToLocal(p.clone());
 }
 
 { // the matrix shortcut (updateMatrix only rebuilds what changed): after all of the above, every world matrix still matches
-  frame();
+  T.VIEWCUT.on = false; frame(); frame();      // (far vehicles are skipped while drawing: not in these frames)
   const M = new T.THREE.Matrix4(); let bad = 0, n = 0;
-  T.scene.traverse(o => { if (!o.matrixAutoUpdate) return; n++; M.compose(o.position, o.quaternion, o.scale); if (o.parent) M.premultiply(o.parent.matrixWorld);
+  const off = o => { for (let q = o; q; q = q.parent) if (!q.visible && q.children.length) return true; return false; };      // (a hidden group catches up when it is shown)
+  T.scene.traverse(o => { if (!o.matrixAutoUpdate || off(o)) return; n++; M.compose(o.position, o.quaternion, o.scale); if (o.parent) M.premultiply(o.parent.matrixWorld);
     for (let i = 0; i < 16; i++) if (Math.abs(M.elements[i] - o.matrixWorld.elements[i]) > 1e-6) { bad++; break; } });
   check(!bad, `every world matrix matches its object's position, rotation, scale and parent (${n} objects, ${bad} stale)`);
 }

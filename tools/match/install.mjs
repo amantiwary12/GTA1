@@ -1,0 +1,23 @@
+// Puts the deathmatch into a page:   node tools/match/install.mjs <in.html> <out.html>
+import { readFileSync, writeFileSync } from "node:fs";
+const block = readFileSync(new URL("./match.js", import.meta.url), "utf8").replace(/\r/g, ""), [, , inn, out] = process.argv, raw = readFileSync(inn, "utf8"), crlf = raw.includes("\r\n");
+let s = raw.replace(/\r/g, "");
+const once = (a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error(`anchor found ${n} times: ${a.slice(0, 90)}`); s = s.replace(a, () => b); };
+const hook = (done, a, b) => { if (!s.includes(done)) once(a, b); };
+const A = "/* ==== MATCH START ====", Z = "/* ==== MATCH END ==== */\n", i = s.indexOf(A);
+if (i >= 0) s = s.slice(0, i) + block + s.slice(s.indexOf(Z, i) + Z.length); else once("/* ==== HUNT END ==== */\n", "/* ==== HUNT END ==== */\n" + block);
+hook('case "ss":', '    case "s": return netState(m);\n', '    case "s": return netState(m);\n    case "ss": if (Array.isArray(m.a)) for (const q of m.a) netState(q); return;      // (everybody\'s states of the last moment, in one message)\n    case "dm": return dmNet(m);\n    case "rev": return dmReveal(m);\n');
+hook("!m.online || !dmShows()", "    if (!c || !m.online) continue;\n    out.push(", "    if (!c || !m.online || !dmShows()) continue;\n    out.push(");
+hook("P.active && dmShows();", "let vis = !!c && m.online && P.active;", "let vis = !!c && m.online && P.active && dmShows();");
+hook("if (DM.on) { dmHud(el); return; }", "  if (!NET.on || !NET.members.size) return;\n  const me = playerPos(), rows", "  if (!NET.on || !NET.members.size) return;\n  if (DM.on) { dmHud(el); return; }\n  const me = playerPos(), rows");
+hook("huntTeam() && HUNT.multi && !DM.on", "const huntPerma = () => huntTeam() && HUNT.multi;", "const huntPerma = () => huntTeam() && HUNT.multi && !DM.on;");
+hook("if (PL.dead && DM.on) { dmUp(); return; }", "    if (PL.dead && huntPerma())", "    if (PL.dead && DM.on) { dmUp(); return; }\n    if (PL.dead && huntPerma())");
+hook("PL.dead || PL.arrest || DM.on) return;\n  const was = WANT.level;", "PL.dead || PL.arrest) return;\n  const was = WANT.level;", "PL.dead || PL.arrest || DM.on) return;\n  const was = WANT.level;");
+hook("    dmPanel();\n", '    tp$("tpPlay").textContent = GAME.state', '    dmPanel();\n    tp$("tpPlay").textContent = GAME.state');
+hook("NET, netOn, P, GUNSTORES", "window.__game = { GUNSTORES,", "window.__game = { NET, netOn, P, GUNSTORES,");
+hook("  updateMatch();\n", "  updateDepots(dt);\n", "  updateDepots(dt);\n  updateMatch();\n");
+hook("function questSave() { if (DM.save) return;", "function questSave() { try", "function questSave() { if (DM.save) return; try");
+hook("if (!DM.on && now - NET.hitFeedT", "if (now - NET.hitFeedT", "if (!DM.on && now - NET.hitFeedT");
+hook('"#c8c8c8", "#ffffff"]', '"#f6ff5a", "#5affc8"];', '"#f6ff5a", "#5affc8", "#ff5a5a", "#5a7bff", "#c8a060", "#ff9ad0", "#9affff", "#a0c040", "#c8c8c8", "#ffffff"];');
+if (/if \(PL\.dead && HUNT\.dead/.test(s)) {} hook("huntTeam() && !DM.on && P.active && HUNT.dead.has(NET.id)", "huntTeam() && P.active && HUNT.dead.has(NET.id)", "huntTeam() && !DM.on && P.active && HUNT.dead.has(NET.id)");
+writeFileSync(out, crlf ? s.replace(/\n/g, "\r\n") : s); console.log("deathmatch installed into", out);
