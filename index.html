@@ -2,8 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hilltop Factory – 3D Open World</title>
-<meta http-equiv="refresh" content="0; url=factory3d.html">
+<style>body { background: #0f1419; color: #eef3f8; font-family: system-ui, sans-serif; } a { color: #f0a030; }</style>
+<script>
+  // phones get the page that always shows the game wide (assets/app/phone.html); an invite (?team=...) goes along
+  const phone = /^http/.test(location.protocol) && matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) <= 640;
+  location.replace((phone ? "assets/app/phone.html" : "factory3d.html") + location.search + location.hash);
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=factory3d.html"></noscript>
 </head>
 <body>
 <p><a href="factory3d.html">Open the game</a></p>

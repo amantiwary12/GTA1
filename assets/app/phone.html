@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0f1419">
+<link rel="manifest" href="app.json"><link rel="apple-touch-icon" href="icon-180.png">
+<title>Hilltop Factory – 3D Open World</title>
+<!-- The game on a phone is always wide. It runs in a frame that fills the screen; while the phone is upright (or its rotation is
+     locked, or it's an iPhone, which lets no page turn the screen) the frame is turned a quarter, top to the right. Inside the frame
+     everything (sizes, fingers, menus) is that of a wide screen, so the game itself needs to know nothing about it. -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1419; touch-action: none; overscroll-behavior: none; }
+  iframe { position: fixed; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #0f1419; }
+  #edge { position: fixed; visibility: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+</style>
+</head>
+<body>
+<div id="edge"></div>
+<script>
+  const game = new URL("../../factory3d.html", location.href), shown = new URL(game), edge = document.getElementById("edge"), frame = document.createElement("iframe");
+  game.search = shown.search = location.search; game.searchParams.set("wide", "1"); game.hash = shown.hash = location.hash;
+  frame.allow = "fullscreen; autoplay; screen-wake-lock; clipboard-write; web-share"; frame.title = "Hilltop Factory";
+  function fit() {
+    const W = innerWidth, H = innerHeight, turned = H > W, vv = window.visualViewport;
+    // upright with the keyboard open: only the part above it, so that what you type into stays in sight
+    const typing = turned && vv && vv.scale < 1.05 && vv.height < H - 120, h = typing ? Math.round(vv.height) : H, y = typing ? Math.round(vv.offsetTop) : 0, s = frame.style;
+    s.width = (turned ? h : W) + "px"; s.height = (turned ? W : H) + "px"; s.transform = turned ? `translate(${W}px, ${y}px) rotate(90deg)` : "none";
+    // the notch and the rounded corners, as the game sees them
+    const c = getComputedStyle(edge), [t, r, b, l] = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft], root = frame.contentDocument?.documentElement;
+    if (root) for (const [k, v] of Object.entries(turned ? { t: r, r: typing ? "0px" : b, b: l, l: t } : { t, r, b, l })) root.style.setProperty("--s" + k, v);
+  }
+  // the whole screen, on its side (the game calls it when Start or Continue is tapped; where a phone won't, the frame stays turned)
+  async function wide() {
+    try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: "hide" }); await screen.orientation?.lock?.("landscape"); } catch {}
+    fit();
+  }
+  addEventListener("resize", fit); addEventListener("orientationchange", () => { fit(); setTimeout(fit, 300); }); window.visualViewport?.addEventListener("resize", fit); window.visualViewport?.addEventListener("scroll", fit);
+  frame.addEventListener("load", fit); document.body.append(frame); fit(); frame.src = game;
+  try { history.replaceState(null, "", shown); } catch {}
+</script>
+</body>
+</html>

@@ -35,6 +35,13 @@ hook("DIAL.on !== m", '  const { ctx, tex, max } = m.userData, key = `', `  cons
   if (drive) { if (DIAL.on !== m) { if (DIAL.on) DIAL.on.material.map = DIAL.on.userData.rest ?? DIAL.blank; DIAL.on = m; m.material.map = (pic = DIAL.live ??= dialPic()).tex; m.userData.key = ""; } }
   else { if (DIAL.on === m) return; const k = max + "|" + redK + "|" + (v.kind === "sports"); pic = DIAL.rest.get(k); if (pic) { m.userData.rest = m.material.map = pic.tex; return; } DIAL.rest.set(k, pic = dialPic(HANDHELD ? 0.5 : 1)); m.userData.rest = m.material.map = pic.tex; }
   const { ctx, tex } = pic, key = \``);
+// ---- a phone shows the game wide, however it's held: a page of its own holds this one in a frame it can turn ----
+hook("assets/app/phone.html", "<style>\n  * { box-sizing", `<script>
+  if (self === top && /^http/.test(location.protocol) && matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) <= 640) { window.__leaving = true; location.replace("assets/app/phone.html" + location.search + location.hash); }
+</script>
+<style>
+  * { box-sizing`);
+hook("globalThis.__leaving", 'import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";\n', 'import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";\nif (globalThis.__leaving) await new Promise(() => {});      // (a phone: the page that holds this one is on its way)\n');
 // ---- touch ----
 block("TOUCH", "touch.js", "const VIEWCUT = {", true);
 hook("viewport-fit=cover", 'content="width=device-width, initial-scale=1.0" />', 'content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />\n<meta name="mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" /><meta name="theme-color" content="#0f1419" />');
