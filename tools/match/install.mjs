@@ -20,4 +20,5 @@ hook("function questSave() { if (DM.save) return;", "function questSave() { try"
 hook("if (!DM.on && now - NET.hitFeedT", "if (now - NET.hitFeedT", "if (!DM.on && now - NET.hitFeedT");
 hook('"#c8c8c8", "#ffffff"]', '"#f6ff5a", "#5affc8"];', '"#f6ff5a", "#5affc8", "#ff5a5a", "#5a7bff", "#c8a060", "#ff9ad0", "#9affff", "#a0c040", "#c8c8c8", "#ffffff"];');
 if (/if \(PL\.dead && HUNT\.dead/.test(s)) {} hook("huntTeam() && !DM.on && P.active && HUNT.dead.has(NET.id)", "huntTeam() && P.active && HUNT.dead.has(NET.id)", "huntTeam() && !DM.on && P.active && HUNT.dead.has(NET.id)");
+hook("!dmShows(m)) continue", "!m.online || !dmShows()) continue", "!m.online || !dmShows(m)) continue"); hook("P.active && dmShows(m);", "P.active && dmShows();", "P.active && dmShows(m);");
 writeFileSync(out, crlf ? s.replace(/\n/g, "\r\n") : s); console.log("deathmatch installed into", out);

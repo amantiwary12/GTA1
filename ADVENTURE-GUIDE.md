@@ -33,7 +33,7 @@ You follow her trail through the whole world: Hilltop Factory, Green Valley Vill
 - When its health is low, it gets faster and hits harder.
 - It takes about 70 hits with the rifle, so bring at least 150 rounds (the pillars stop some of them), or a missile launcher: about five rockets. Voss left one crate near the entrance with health, armour and ammunition.
 - If you go down, you wake up at a clinic and it's back at full health. You keep your place in the story.
-- **It gets up again 5 minutes after you kill it**, with full health, also after you have finished the story. Pausing stops that clock.
+- **It gets up again 3 minutes after you kill it**, with full health, also after you have finished the story. Pausing stops that clock.
 - When it's dead and the case is open, walk to the pedestal and take the diamond with F. It's worth $1,000,000.
 
 ### Kinds of clue

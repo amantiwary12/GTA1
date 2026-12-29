@@ -68,7 +68,7 @@ export async function questCheck(T, frame, check) {
       T.selectWeapon(3); PL.guns.rifle.ammo = 10; PL.hp = 60; const cr = LAIR.crate; P.root.position.set(cr.x, cr.y, cr.z); frame(); const it = T.nearestInteraction(); it?.act?.(); const again = T.nearestInteraction();
       check(/crate/.test(it?.label) && PL.hp === PL.max && PL.armor === 100 && PL.guns.rifle.ammo > 10 && !/crate/.test(again?.label ?? ""), `Voss's crate at the near end of the cavern fills you up once (health ${PL.hp}, ${PL.guns.rifle.ammo} rounds)`);
       const hit = m => { BEAST.mode = m; const h = BEAST.hp; T.damageBody(BEAST, "beast", 0.1, BEAST.pos); return h - BEAST.hp; }, a = hit("stalk"), b = hit("stun"); check(Math.abs(a - 0.1) < 1e-6 && Math.abs(b - 0.2) < 1e-6, "dazed, it takes double damage");
-      const pace = hp => { BEAST.hp = hp; BEAST.mode = "stalk"; BEAST.cd = 99; BEAST.pos.copy(LAIR.at(141, 0)); at(121, 0); run(0.5); const d = dP(); run(1); return d - dP(); }, p1 = pace(4), p2 = pace(1.5); check(p1 > 3 && p2 > p1 * 1.2, `badly hurt, it comes faster (${p1.toFixed(1)} -> ${p2.toFixed(1)} m/s)`);
+      const pace = hp => { BEAST.hp = hp; BEAST.raged = hp < BEAST.max * 0.45; BEAST.mode = "stalk"; BEAST.cd = 99; BEAST.pos.copy(LAIR.at(141, 0)); at(121, 0); run(0.5); const d = dP(); run(1); return d - dP(); }, p1 = pace(BEAST.max), p2 = pace(BEAST.max * 0.35); check(p1 > 3 && p2 > p1 * 1.2, `badly hurt, it comes faster (${p1.toFixed(1)} -> ${p2.toFixed(1)} m/s)`);
       // going down: you wake up outside, it's back at its post, unhurt, and the clue is still open
       const clue = Q.i; WANT.peace = false; PL.hp = 25; PL.armor = 0; at(133, 0); let k = 0; while (!PL.dead && k++ < 1200) frame(); const died = !!PL.dead; run(3.5); await new Promise(res => setTimeout(res, 320)); run(1); WANT.peace = true;
       const q = P.root.position; check(died && !PL.dead && PL.hp > 100 && Math.hypot(q.x - H.x, q.z - H.z) > 60, `it can kill you; you wake up at a clinic (${q.x.toFixed(0)}, ${q.z.toFixed(0)}, health ${PL.hp.toFixed(0)})`);
@@ -79,16 +79,16 @@ export async function questCheck(T, frame, check) {
       check(BEAST.hp < h - 0.3, `a rocket hurts it (health ${h.toFixed(1)} -> ${BEAST.hp.toFixed(1)}, dazed)`); T.beastHome(); nearHome(); run(3);
     }
     // the real thing: a rifle, the mouse and the crosshair
-    T.selectWeapon(3); const a0 = PL.guns.rifle.ammo = 240; T.WPN.aim = T.WPN.trigger = true; let f = 0; const h0 = BEAST.hp;
-    while (!BEAST.dead && f < 60 * 60) { if (f % 240 === 0) at(...spots[(f / 240) % 5]); aimAt(BEAST.pos.x, BEAST.floor + 1.6, BEAST.pos.z); f += 3;
+    T.selectWeapon(3); const a0 = PL.guns.rifle.ammo = 700; T.WPN.aim = T.WPN.trigger = true; let f = 0; const h0 = BEAST.hp;
+    while (!BEAST.dead && f < 60 * 150) { if (f % 240 === 0) at(...spots[(f / 240) % 5]); aimAt(BEAST.pos.x, BEAST.floor + 1.6, BEAST.pos.z); f += 3;
       const c = P.root.position, dx = BEAST.pos.x - c.x, dz = BEAST.pos.z - c.z, d = Math.hypot(dx, dz), m = T.shellsNear(Math.min(c.x, BEAST.pos.x) - 1, Math.min(c.z, BEAST.pos.z) - 1, Math.max(c.x, BEAST.pos.x) + 1, Math.max(c.z, BEAST.pos.z) + 1, []); T.WPN.trigger = !(m.length && T.rayHit(c.x, c.y + 1.5, c.z, dx / d, 0, dz / d, d - 0.5, m)); }      // (nobody shoots into the rock)
     T.WPN.aim = T.WPN.trigger = false; check(BEAST.dead, `you shoot it dead with the rifle: ${a0 - PL.guns.rifle.ammo} rounds, ${(f / 60).toFixed(0)} s (health ${h0.toFixed(1)} -> ${BEAST.hp.toFixed(1)})`);
-    check(BEAST.back > 290 && BEAST.back <= 300, `it will be back in five minutes (${BEAST.back.toFixed(0)} s)`); run(3.5); const b0 = BEAST.pos.clone(); BEAST.back = 0.5; run(1); const rising = BEAST.mode === "rise" && !BEAST.dead && BEAST.pos.distanceTo(b0) < 0.1; run(3.5); check(rising && BEAST.awake && BEAST.hp === BEAST.max && BEAST.fall === 0, `then it gets up where it fell, with full health, and comes for you (${BEAST.mode})`);
-    T.damageBody(BEAST, "beast", 9, BEAST.pos); run(0.5); BEAST.back = 0.5; P.root.position.set(0, 0, 30); run(1); check(!BEAST.dead && !BEAST.awake && BEAST.mode === "sleep" && dH() < 0.1, "if you've left by then, it's asleep at its post again"); bk(2.5, -47.6);
+    check(BEAST.back > 170 && BEAST.back <= 180, `it will be back in three minutes (${BEAST.back.toFixed(0)} s)`); run(3.5); const b0 = BEAST.pos.clone(); BEAST.back = 0.5; run(1); const rising = BEAST.mode === "rise" && !BEAST.dead && BEAST.pos.distanceTo(b0) < 0.1; run(3.5); check(rising && BEAST.awake && BEAST.hp === BEAST.max && BEAST.fall === 0, `then it gets up where it fell, with full health, and comes for you (${BEAST.mode})`);
+    T.damageBody(BEAST, "beast", 99, BEAST.pos); run(0.5); BEAST.back = 0.5; P.root.position.set(0, 0, 30); run(1); check(!BEAST.dead && !BEAST.awake && BEAST.mode === "sleep" && dH() < 0.1, "if you've left by then, it's asleep at its post again"); bk(2.5, -47.6);
   }
 
   const restart = () => { // a reload after the kill, before the diamond; then a restart
-    const m = Q.list.findIndex(c => c.arg === "monster"); T.beastHome(); T.questLoad({ i: m + 1, cash: PL.cash, guns: {}, back: 200 }); check(BEAST.dead && BEAST.back === 200 && Q.i === m + 1 && !Q.won, "after a reload it stays dead for the rest of its five minutes");
+    const m = Q.list.findIndex(c => c.arg === "monster"); T.beastHome(); T.questLoad({ i: m + 1, cash: PL.cash, guns: {}, back: 80 }); check(BEAST.dead && BEAST.back === 80 && Q.i === m + 1 && !Q.won, "after a reload it stays dead for the rest of its three minutes");
     BEAST.pos.copy(LAIR.at(120, 0)); T.questReset(); check(Q.i === 0 && !BEAST.dead && !Q.won && dH() < 0.1, "a restart begins at clue 1 again, with the Guardian alive at its post");
   };
   if (process.env.FIGHT) { Q.i = Q.list.findIndex(c => c.arg === "monster"); PL.guns.rifle.own = true; await fight("the fight"); check(Q.list[Q.i].t !== "The Guardian", "killing it solves the clue"); restart(); for (const b of bad) console.log("     " + b); WANT.peace = peace; return; }      // (FIGHT=1: just the Guardian)

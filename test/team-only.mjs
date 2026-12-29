@@ -13,7 +13,7 @@ let code = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].pop
 code = 'import "./stubs.mjs";\n' + code.replace("new THREE.WebGLRenderer(", "globalThis.__makeRenderer(");
 code += `\nglobalThis.__T = { NET, netOn, netSample, netBodies, CHAT, TEAMUI, teamToggle, chatAdd, P, PL, WANT, drivables, startPlay, warBodies, damageBody,
   fireShot, milShots, heli, enterVehicle, exitVehicle, rideCandidate, seatTaken, nearestInteraction, mapBlips, keys, THREE, hurtPlayer, onFootNow, placePlayer,
-  terrainHeight, groundY, P_root: () => P.root, camera, GAME, enterRide, exitRide, playAction, pauseGame, resumeGame, netAlive, HUNT, DM, dmSpots, crime };\n`;
+  terrainHeight, groundY, P_root: () => P.root, camera, GAME, enterRide, exitRide, playAction, pauseGame, resumeGame, netAlive, HUNT, DM, dmSpots, crime, KEYS, TALK, talkPack, talkUnpack, talkIn, talking, matePlace, HELP };\n`;
 writeFileSync(join(here, "team.generated.mjs"), code);
 
 const errors = [];
@@ -151,6 +151,20 @@ const n0 = T.CHAT.log.length;
 T.netOn({ t: "chat", id: "m2", name: "Maya", slot: 1, text: "<b>meet at the base</b>", ts: Date.now() });
 ok(T.CHAT.log.length === n0 + 1 && T.CHAT.unread > 0, "a chat message arrives (and is counted unread)");
 ok(T.CHAT.log.at(-1).text === "<b>meet at the base</b>", "chat text is kept as plain text (drawn with textContent)");
+// voices, keys while you type, and finding your team (tools/voice)
+{
+  const { TALK, KEYS } = T, x = NET.members.get("m2"), n = 640, f = Float32Array.from({ length: n * 5 }, (_, i) => 0.5 * Math.sin(i * 0.17) + 0.2 * Math.sin(i * 0.61)), enc = { p: 0, i: 0 }; let err = 0, sig = 0;
+  for (let k = 0; k < 5; k++) { const a = f.slice(k * n, k * n + n), u = T.talkPack(a, enc, false), b = T.talkUnpack(u); if (k) for (let i = 0; i < n; i++) { err += (a[i] - b[i]) ** 2; sig += a[i] ** 2; } if (u.length !== 326) err = 1e9; }
+  ok(10 * Math.log10(sig / err) > 20, "voice: what's packed comes out the same", (10 * Math.log10(sig / err)).toFixed(1) + " dB");
+  const fr = T.talkPack(f.slice(0, n), { p: 0, i: 0 }, false); fr[1] = x.slot << 4; T.talkIn(fr.buffer); ok(T.talking(x), "voice: you see who's talking"); globalThis.__advance(500); ok(!T.talking(x), "voice: and when they stop");
+  TALK.mute.add("m2"); T.talkIn(fr.buffer); ok(!T.talking(x), "voice: a silenced teammate isn't heard"); TALK.mute.clear();
+  const ev = (key, tagName, type) => { const e = { key, code: "", type: "keydown", target: { tagName, type }, stopped: 0, preventDefault() {}, stopImmediatePropagation() { this.stopped++; } }; KEYS.event(e); return e; };
+  ok(KEYS.typing(ev("o", "INPUT", "text")) && !KEYS.typing(ev("o", "INPUT", "range")) && !KEYS.typing(ev("o", "CANVAS")), "typing: a text box is told from a slider"); T.CHAT.open = true; ok(ev("o", "CANVAS").stopped === 1 && ev("v", "INPUT", "text").stopped === 0, "typing: with the chat open no letter reaches the game"); T.CHAT.open = false;
+  ok(KEYS.list.some(r => r[0] === "v" && /Talk/.test(r[1])) && KEYS.list.some(r => r[0] === "m" && /run/.test(r[1])), "V talks, M is always run");
+  KEYS.assign("v", "o"); ok(ev("o", "CANVAS").key === "v" && ev("v", "CANVAS").stopped === 1, "the talk key can be any other"); KEYS.reset();
+  const cam = T.camera, el = document.createElement("div"), place = d => { const v = V3(0, 0, d).applyMatrix4(cam.matrixWorld), r = T.matePlace(x, v, 50, el); return r && [v.x, v.y, el._e]; }; cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+  const a = place(-9000), b = place(50); ok(a && !a[2] && Math.hypot(a[0], a[1]) < 0.01, "a teammate 9 km ahead still has their name on the screen", JSON.stringify(a)); ok(b && b[2] && b[1] < -0.5, "one behind you has an arrow at its edge", JSON.stringify(b));
+}
 // going down is seen by everybody at once, whether or not frames are running (paused, another window)
 {
   const x = NET.members.get("m2"), p = T.P_root().position; let ts = performance.now();

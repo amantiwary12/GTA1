@@ -1,0 +1,5 @@
+// the icons' shapes, from the @mdi/js package (Material Design Icons, Apache 2.0):   node tools/ui/make.mjs <package/mdi.js>   writes paths.json
+import { readFileSync, writeFileSync } from "node:fs"; import { pathToFileURL } from "node:url";
+const src = readFileSync(process.argv[2], "utf8"), P = Object.fromEntries([...src.matchAll(/export (?:var|const) (mdi\w+) = "([^"]+)"/g)].map(m => [m[1], m[2]])), here = new URL("./", import.meta.url), out = {}, missing = [];
+for (const l of readFileSync(new URL("map.txt", here), "utf8").split(/\r?\n/)) { const [e, n, c] = l.trim().split(/\s+/); if (!n) continue; const d = P["mdi" + n.split("-").map(w => w[0].toUpperCase() + w.slice(1)).join("")]; if (d) out[e.replace(/\ufe0f/g, "")] = [d, c === "-" ? "" : "#" + c]; else missing.push(e + " " + n); }
+writeFileSync(new URL("paths.json", here), JSON.stringify(out).replace(/"\],"/g, '"],\n"')); console.log(Object.keys(out).length, "icons", Math.round(JSON.stringify(out).length / 1024), "KB; missing:", missing.join(", ") || "none");

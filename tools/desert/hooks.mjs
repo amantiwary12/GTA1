@@ -25,6 +25,7 @@ export default ({ hook, block, has, once }) => {
   block("DESERT MONSTERS", "monsters.js", "mergeStatic(statics);   // hundreds of road", true);
   { const h = "/* ==== DESERT HORRORS START (made from tools/desert by install.mjs: edit it there) ==== */\n", old = has(h); block("DESERT KING", "king.js", old ? h : "mergeStatic(statics);   // hundreds of road", !old); }      // (his looks: before the horrors, which use them)
   block("DESERT HORRORS", "horrors.js", "mergeStatic(statics);   // hundreds of road", true);
+  hook("MON.kingBlip?.(out);", "  if (!P.heli && heli.g.visible) out.push({ x: heli.g.position.x,", "  MON.kingBlip?.(out);                                        // (where the Bone King is supposed to be)\n  if (!P.heli && heli.g.visible) out.push({ x: heli.g.position.x,");
   hook("  updateDesert(dt, time);", "  WORLD.updateHomes?.(dt);\n", "  WORLD.updateHomes?.(dt);\n  updateDesert(dt, time);\n");
   hook("  desertBodies(_bodies);", "  netBodies(_bodies); ", "  desertBodies(_bodies);                                       // (the Restless, in the bone desert)\n  netBodies(_bodies); ");
   hook('if (kind === "skel")', '  if (kind === "beast") { beastHurt(dmg); return; }\n', '  if (kind === "beast") { beastHurt(dmg); return; }\n  if (kind === "skel") { desertHit(o, dmg); return; }\n');
@@ -35,9 +36,9 @@ export default ({ hook, block, has, once }) => {
 GOTO.hideout = () => goToSpot(`);
   hook("  desertReset();", "  questReset(); huntReset();\n", "  questReset(); huntReset();\n  desertReset();\n");
   // the strip of ground along the far roads runs out in a gentle bank (it ended in a step that showed as a dark line)
-  hook("for (let k = 0; k < N; k++) { const v = run[k][c], u =", "for (let k = 0; k < N; k++) { const v = run[k][c]; pos.push(v[0], v[1] - 1.6, v[2]); col.push(v[3], v[4], v[5]); }",
+  if (!has("GSUB")) hook("for (let k = 0; k < N; k++) { const v = run[k][c], u =", "for (let k = 0; k < N; k++) { const v = run[k][c]; pos.push(v[0], v[1] - 1.6, v[2]); col.push(v[3], v[4], v[5]); }",      // (road verges: gone since tools/ground)
     "for (let k = 0; k < N; k++) { const v = run[k][c], u = run[k][c ? c - 1 : 1], l = Math.hypot(v[0] - u[0], v[2] - u[2]) || 1, x = v[0] + (v[0] - u[0]) / l * 11, z = v[2] + (v[2] - u[2]) / l * 11, h = terrainHeight(x, z); pos.push(x, h - 0.25, z); col.push(...terrainColour(x, z, h)); }");
-  hook("c ? idx.push(a, b, e, e, b, f)", "e = base + k, f = e + 1; idx.push(a, e, b, b, e, f, a, b, e, b, f, e); } }\n        const g",
+  if (!has("GSUB")) hook("c ? idx.push(a, b, e, e, b, f)", "e = base + k, f = e + 1; idx.push(a, e, b, b, e, f, a, b, e, b, f, e); } }\n        const g",
     "e = base + k, f = e + 1; c ? idx.push(a, b, e, e, b, f) : idx.push(e, f, a, a, f, b); } }\n        const g");
   hook(" DES, SPANS, terrainHeight, desW,", "window.__game = { heli,", "window.__game = { DES, SPANS, terrainHeight, desW, updateDesert, heli,");
   // the bigger desert (DES.more): the land and its colours reach further

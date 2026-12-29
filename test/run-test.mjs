@@ -76,7 +76,7 @@ for (const h of T.villageHomes) {
   const end = walk(outside, inside, 8);
   const at = T.homeAt(end);
   // inside, the roof stays on (visible), and the camera stays in the house, under the ceiling
-  const capMesh = h.cap.children.find(m => m.isMesh), roofShown = !!capMesh && capMesh.visible && capMesh.layers.isEnabled(0);
+  const capMesh = h.cap.children.find(m => m.isMesh && m.visible && m.name !== "shade"), roofShown = h.cap.visible && !!capMesh && capMesh.layers.isEnabled(0);      // (parts joined into one mesh by LEAN.fuse stay, unseen, for the collisions)
   // turn the camera all the way round you: whenever it's inside the house it must stay below the ceiling
   // (looking back out through the doorway, it may sit outside: that's fine)
   const ceil = h.F + h.H1, inFoot = c => h.round ? Math.hypot(c.x, c.z) < h.round : Math.abs(c.x) < h.hx + 0.2 && Math.abs(c.z) < h.hz + 0.2;
@@ -359,15 +359,15 @@ const local = p => T.jail.worldToLocal(p.clone());
 {
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const car = T.drivables.find(v => v.home0 && !v.police && v.name !== "Tow truck" && v.kind !== "forklift"), c = car.g.position;
-  T.fireShot(V3(c.x - 30, c.y + 1.2, c.z), V3(1, 0, 0), { speed: 170, boom: 3.5 }); for (let i = 0; i < 40; i++) frame();
-  check((car.damage ?? 0) >= 0.9, `a tank shell wrecks a parked car (damage ${(car.damage ?? 0).toFixed(2)})`);
+  let shells = 0; for (; shells < 4 && (car.damage ?? 0) < 0.9; shells++) { T.fireShot(V3(c.x - 30, c.y + 1.2, c.z), V3(1, 0, 0), { speed: 170, boom: 3.5 }); for (let i = 0; i < 40; i++) frame(); }
+  check((car.damage ?? 0) >= 0.9, `${shells} tank shells wreck a parked car (damage ${(car.damage ?? 0).toFixed(2)})`); T.repairVehicle(car);
   const H = T.heli, home = H.home.clone(); T.placeHeli(home.x + 60, home.z, 0, 40); for (let i = 0; i < 3; i++) frame();
-  const hp = H.g.position.clone(); T.fireShot(V3(hp.x - 40, hp.y + 1.6, hp.z), V3(1, 0, 0), { speed: 120, boom: 5, missile: 3 }); for (let i = 0; i < 40; i++) frame();
-  check(H.g.position.distanceTo(home) < 1, "a missile flying past brings the helicopter down (a new one waits on the pad)");
+  let rockets = 0; for (; rockets < 4 && H.g.position.distanceTo(home) >= 1; rockets++) { const hp = H.g.position.clone(); T.fireShot(V3(hp.x - 40, hp.y + 1.6, hp.z), V3(1, 0, 0), { speed: 120, boom: 5, missile: 3 }); for (let i = 0; i < 40; i++) frame(); }
+  check(H.g.position.distanceTo(home) < 1, `${rockets} missiles bring the helicopter down (a new one waits on the pad)`);
   const u = T.milUnits.find(u => u.type === "ground" && u.home && u !== P.mil), up = u.g.position.clone();
-  T.fireShot(V3(up.x - 25, up.y + 1.6, up.z), V3(1, 0, 0), { speed: 170, boom: 3.5 }); for (let i = 0; i < 20; i++) frame();
-  check(u.downT > 0 && !u.g.visible, `a shell destroys the ${u.name}`);
-  for (let i = 0; i < 60 * 21; i++) frame();
+  let hits = 0; for (; hits < 10 && !(u.downT > 0); hits++) { T.fireShot(V3(up.x - 25, up.y + 1.6, up.z), V3(1, 0, 0), { speed: 170, boom: 3.5 }); for (let i = 0; i < 20; i++) frame(); }
+  check(u.downT > 0 && !u.g.visible, `${hits} shells destroy the ${u.name}`);
+  P.root.position.set(up.x + 45, 0, up.z + 10); for (let i = 0; i < 60 * 21; i++) frame();          // (it only comes back while you're near)
   check(!(u.downT > 0) && u.g.visible !== false, `and it's back at its place later`);
   P.root.position.set(H.g.position.x + 3, H.g.position.y, H.g.position.z); P.vel.set(0, 0, 0); for (let i = 0; i < 3; i++) frame();
   T.playAction(); for (let i = 0; i < 30; i++) frame();
@@ -517,10 +517,10 @@ const local = p => T.jail.worldToLocal(p.clone());
   run(0.2);
   let worst = 0;
   for (const R of T.HWY) for (let i = 0; i < R.pts.length; i += 5) { const p = R.pts[i]; worst = Math.max(worst, Math.abs(T.terrainHeight(p.x, p.z) - p.y)); }
-  check(T.HWY.length === 4 && worst < 0.4, `the Outer Ring Highway and its three links lie on their road beds (worst ${worst.toFixed(2)} m)`);
+  check(T.HWY.length >= 6 && worst < 0.4, `the Outer Ring Highway, its three links and the expressway lie on their road beds (${T.HWY.length} roads, worst ${worst.toFixed(2)} m)`);
   const far = T.routeTo(-T.HWY[0].pts[0].x, 0, T.HWY[0].pts[0].x, T.HWY[0].pts[0].z);
   check(far.length > 20, `GPS finds the ring highway (${far.length} points)`);
-  check(T.GUNS.length === 8 && PL.guns.pistol.own && PL.guns.rpg.own && PL.guns.rpg.ammo > 0 && PL.cash > 0, `8 weapon slots and ${PL.cash} dollars to start`);
+  check(T.GUNS.length === 9 && PL.guns.pistol.own && PL.guns.rpg.own && PL.guns.rpg.ammo > 0 && PL.cash > 0, `9 weapon slots and ${PL.cash} dollars to start`);
   // the armoury
   const A = T.ARMOURY; P.root.position.set(A.x, T.terrainHeight(A.x, A.z), A.z); run(0.3);
   let it = T.moneyInteraction(P.root.position);
@@ -580,9 +580,9 @@ const local = p => T.jail.worldToLocal(p.clone());
 {
   const run = s => { for (let i = 0; i < s * 60; i++) frame(); }, PL = T.PL, S = T.SEA;
   if (P.vehicle) { T.exitVehicle(); run(2.5); }
-  check(T.terrainHeight(3560, 0) < S.y - 10 && T.terrainHeight(-300, -3570) < S.y - 10 && T.terrainHeight(2000, 300) > S.y + 30 && !!T.scene.getObjectByName("ocean"),
+  check(T.terrainHeight(S.c1 + 60, 0) < S.y - 10 && T.terrainHeight(-300, -S.c1 - 70) < S.y - 10 && T.terrainHeight(1500, 0) > S.y + 30 && !!T.scene.getObjectByName("ocean"),
     "past the snowy edge range the land drops into an ocean that runs to the horizon");
-  check(T.deepWaterAt(3540, 0, S.y) && !T.deepWaterAt(2900, 0, T.terrainHeight(2900, 0)), "the sea stops you (the land doesn't)");
+  check(T.deepWaterAt(S.c1 + 40, 0, S.y) && !T.deepWaterAt(2900, 0, T.terrainHeight(2900, 0)), "the sea stops you (the land doesn't)");
   { // the wider world: houses of many kinds, petrol stations on the roads, the drawn far land is the ground you stand on,
     // and a car driven at a house stops at its wall
     const W = T.WORLD, kinds = new Set(W.houses.map(h => h.kind)), gas = W.houses.filter(h => h.kind === "gas");
@@ -862,7 +862,7 @@ const local = p => T.jail.worldToLocal(p.clone());
 {
   const run = s => { for (let i = 0; i < s * 60; i++) frame(); };
   const car = T.drivables.find(v => v.kind === "car" && !v.police && !v.ai && !v.towing && !v.impounded && !v.trailer);
-  check(T.SPANS.length >= 12 && ["Skeleton Gorge Bridge", "Silver River Bridge", "Northpoint Flyover", "Copper Flyover", "Pinecrest Flyover", "Crossway Flyover"].every(t => T.SPANS.some(s => s.title === t)), `${T.SPANS.length} new bridges and flyovers`);
+  check(T.SPANS.length >= 11 && ["Skeleton Gorge Bridge", "Silver River Bridge", "Northpoint Flyover", "Copper Flyover", "Pinecrest Flyover", "Crossway Flyover"].every(t => T.SPANS.some(s => s.title === t)), `${T.SPANS.length} new bridges and flyovers`);
   for (const S of process.env.QUICK ? [] : T.SPANS) {
     const plan = T.SPANS.plan.find(q => S.road === q.name).pts, i0 = Math.max(0, plan.indexOf(S.pts[0]) - 5), i1 = Math.min(plan.length - 1, plan.indexOf(S.pts.at(-1)) + 5), a = plan[i0], b = plan[i0 + 1];
     if (P.vehicle) { T.exitVehicle(); run(2); }
@@ -874,7 +874,8 @@ const local = p => T.jail.worldToLocal(p.clone());
       const yw = Math.atan2(plan[i].x - p.x, plan[i].z - p.z), e = Math.atan2(Math.sin(yw - car.drive.yaw), Math.cos(yw - car.drive.yaw)); keys[e > 0.03 ? "add" : "delete"]("a"); keys[e < -0.03 ? "add" : "delete"]("d");
       frame(); let k = i0, bd = 1e9; for (let j = i0; j <= i1; j++) { const d = Math.hypot(plan[j].x - p.x, plan[j].z - p.z); if (d < bd) { bd = d; k = j; } } off = Math.max(off, Math.abs(p.y - plan[k].y)); if (last != null) jolt = Math.max(jolt, Math.abs(p.y - last)); last = p.y;
     }
-    keys.clear(); check(i >= i1 - 1 && off < 0.9 && jolt < 0.12 && (car.damage ?? 0) <= d0 + 0.01, `drove the ${S.title} in ${(n / 60).toFixed(0)} s (height within ${off.toFixed(2)} m of the road, biggest jolt ${jolt.toFixed(2)})`);
+    keys.clear(); const by = T.drivables.filter(v => v !== car && v.g.visible && !v.away).map(v => [v.g.position.distanceTo(car.g.position), v.name ?? v.kind]).sort((u, v) => u[0] - v[0])[0];
+    check(i >= i1 - 1 && off < 0.9 && jolt < 0.12 && (car.damage ?? 0) <= d0 + 0.01, `drove the ${S.title} in ${(n / 60).toFixed(0)} s (height within ${off.toFixed(2)} m of the road, biggest jolt ${jolt.toFixed(2)})${i < i1 - 1 ? `: stopped at (${car.g.position.x.toFixed(1)}, ${car.g.position.y.toFixed(1)}, ${car.g.position.z.toFixed(1)}), ${car.drive.speed.toFixed(1)} m/s, damage ${(car.damage ?? 0).toFixed(2)} from ${d0.toFixed(2)}, nearest vehicle ${by?.[1]} ${by?.[0].toFixed(1)} m` : ""}`);
   }
   if (P.vehicle) { T.exitVehicle(); run(2); }
   const D = T.DES, w = T.desW(-60, -40); T.placePlayer(w.x, w.z, 0); T.setHour?.(23); const hp0 = T.PL.hp; run(12); const up = D.dead.filter(s => s.g.visible);

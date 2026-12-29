@@ -1,6 +1,6 @@
 // Hilltop Factory: the online team server.
 // One small Node process that (1) serves the game's files and (2) runs team play over a WebSocket at /ws:
-// team codes, joining, the members' positions and shots relayed between them, friendly-fire hits, and team chat.
+// team codes, joining, the members' positions and shots relayed between them, friendly-fire hits, team chat and voices.
 // The server also runs the team's hunt (hunt-rules.mjs): which clues are open, who solved what, who is out for good, and
 // when the game is over; then, and when everybody has left, the team's messages are deleted for good.
 // Teams and chat are kept in MongoDB when MONGO_URL is set (so a running game survives a restart);
@@ -109,16 +109,20 @@ function touchTeam(team) {
    again after going down. Every 3 to 4 minutes everybody sees where everybody is, for 5 seconds. team.M is the match ---- */
 const REVEAL = (process.env.REVEAL_MS ?? "180000,240000").split(",").map(Number), nextReveal = () => REVEAL[0] + Math.random() * (REVEAL[1] - REVEAL[0]);
 const online = team => [...team.members.values()].filter(m => m.ws);
-function matchState(team, ev) { const M = team.M, now = Date.now(); return { t: "dm", on: !!M && !M.over, n: M?.n ?? 0, seed: M?.seed ?? 0, spot: M?.spot ?? {}, k: M?.k ?? {}, d: M?.d ?? {}, goal: M?.goal ?? 0, left: M ? Math.max(0, M.until - now) : 0, rev: M ? Math.max(0, M.revAt - now) : 0, ev }; }
-function matchEnter(M, m) { M.k[m.id] ??= 0; M.d[m.id] ??= 0; M.spot[m.id] ??= Object.keys(M.spot).length; }
-function matchStart(team, me, min, goal) {
+function matchState(team, ev) { const M = team.M, now = Date.now(); return { t: "dm", on: !!M && !M.over, n: M?.n ?? 0, seed: M?.seed ?? 0, spot: M?.spot ?? {}, k: M?.k ?? {}, d: M?.d ?? {}, tm: M?.tm ?? null, goal: M?.goal ?? 0, left: M ? Math.max(0, M.until - now) : 0, rev: M ? Math.max(0, M.revAt - now) : 0, ev }; }
+const sideOf = (M, id) => M.tm?.[id], sideKills = (M, s) => Object.keys(M.tm).reduce((a, id) => a + (M.tm[id] === s ? M.k[id] ?? 0 : 0), 0);
+function matchEnter(M, m) { if (M.tm && M.tm[m.id] === undefined) { const n = [0, 0]; for (const s of Object.values(M.tm)) n[s]++; M.tm[m.id] = n[1] < n[0] ? 1 : 0; }      // (the smaller side)
+  M.k[m.id] ??= 0; M.d[m.id] ??= 0; M.spot[m.id] ??= Object.keys(M.spot).length; }
+function matchStart(team, me, min, goal, teams) {
   const all = online(team).sort(() => Math.random() - 0.5); if (all.length < 2) return send(me.ws, { t: "err", code: "few", msg: "A deathmatch needs at least two players in the game." });
-  const M = team.M = { n: (team.M?.n ?? 0) + 1, seed: crypto.randomInt(1e9), k: {}, d: {}, spot: {}, goal, until: Date.now() + min * 60000, revAt: 0, over: false }; for (const m of all) { matchEnter(M, m); m.dmDown = false; }
+  const M = team.M = { n: (team.M?.n ?? 0) + 1, seed: crypto.randomInt(1e9), k: {}, d: {}, spot: {}, tm: teams ? {} : null, goal, until: Date.now() + min * 60000, revAt: 0, over: false }; for (const m of all) { matchEnter(M, m); m.dmDown = false; }
   const reveal = () => { M.revAt = Date.now() + nextReveal(); M.revT = setTimeout(() => { if (team.M !== M || M.over) return; reveal(); toTeam(team, { t: "rev", ms: 5000, next: M.revAt - Date.now() }); }, M.revAt - Date.now()); }; reveal();
-  M.endT = setTimeout(() => matchEnd(team, "time"), min * 60000); toTeam(team, matchState(team, { start: true, by: me.name })); sys(team, `⚔️ ${me.name} started a deathmatch: everybody for themselves.`);
+  M.endT = setTimeout(() => matchEnd(team, "time"), min * 60000); toTeam(team, matchState(team, { start: true, by: me.name })); sys(team, `⚔️ ${me.name} started a deathmatch: ${teams ? "team against team" : "everybody for themselves"}.`);
 }
 function matchEnd(team, why) {
-  const M = team.M; if (!M || M.over) return; M.over = true; clearTimeout(M.revT); clearTimeout(M.endT); const top = Math.max(0, ...Object.values(M.k)), win = top ? Object.keys(M.k).filter(id => M.k[id] === top && team.members.has(id)) : [];
+  const M = team.M; if (!M || M.over) return; M.over = true; clearTimeout(M.revT); clearTimeout(M.endT);
+  if (M.tm) { const a = sideKills(M, 0), b = sideKills(M, 1), w = a === b ? -1 : a > b ? 0 : 1; toTeam(team, matchState(team, { end: why, win: w < 0 ? [] : Object.keys(M.tm).filter(id => M.tm[id] === w) })); if (team.members.size) sys(team, w < 0 ? "⚔️ The deathmatch is over: a draw." : `🏆 ${w ? "Red" : "Blue"} won the deathmatch, ${Math.max(a, b)} to ${Math.min(a, b)}.`); return; }
+  const top = Math.max(0, ...Object.values(M.k)), win = top ? Object.keys(M.k).filter(id => M.k[id] === top && team.members.has(id)) : [];
   toTeam(team, matchState(team, { end: why, win })); if (team.members.size) sys(team, win.length === 1 ? `🏆 ${team.members.get(win[0]).name} won the deathmatch with ${top} kill${top > 1 ? "s" : ""}.` : "⚔️ The deathmatch is over: nobody won.");
 }
 const matchOn = team => !!team.M && !team.M.over;
@@ -194,8 +198,8 @@ function seat(ws, team, msg, again) {                          // put this conne
 // somebody went down: everybody is told at once; for good, once there have been two of you
 function goDown(team, me, byId) {
   if (matchOn(team)) {
-    if (me.dmDown) return; me.dmDown = true; const M = team.M, who = byId && String(byId) !== me.id && team.members.get(String(byId)); matchEnter(M, me); M.d[me.id]++; if (who) { matchEnter(M, who); M.k[who.id]++; }
-    toTeam(team, { t: "down", id: me.id, by: who ? who.id : null }, me.id); toTeam(team, matchState(team, { down: me.id, by: who ? who.id : null })); if (who && M.k[who.id] >= M.goal) matchEnd(team, "goal"); return;
+    if (me.dmDown) return; me.dmDown = true; const M = team.M, from = byId && String(byId) !== me.id && team.members.get(String(byId)), who = from && !(M.tm && sideOf(M, from.id) === sideOf(M, me.id)) ? from : null; matchEnter(M, me); M.d[me.id]++; if (who) { matchEnter(M, who); M.k[who.id]++; }
+    toTeam(team, { t: "down", id: me.id, by: who ? who.id : null }, me.id); toTeam(team, matchState(team, { down: me.id, by: who ? who.id : null })); if (who && (M.tm ? sideKills(M, sideOf(M, who.id)) : M.k[who.id]) >= M.goal) matchEnd(team, "goal"); return;
   }
   if (team.dead.has(me.pid)) return;
   const by = byId && team.members.get(String(byId)), how = by ? `💀 ${me.name} was knocked out by ${by.name}` : `💀 ${me.name} is down`;
@@ -249,6 +253,7 @@ function cleanState(m) {
   if (q && Math.hypot(...q) > 0.5) o.q = q;
   if (Array.isArray(r) && /^[dphmb]$/.test(r[0])) o.r = [r[0], ...r.slice(1, 3).filter(v => Number.isInteger(v) && v >= -1 && v < 5000)];
   for (const k of ["l", "d", "sw"]) if (m[k]) o[k] = 1;
+  const dr = nums(m.dr, 4, 20000); if (dr) o.dr = dr;                 // (the drone they're flying)
   return o;
 }
 function cleanShots(m) {
@@ -314,11 +319,12 @@ async function onMessage(ws, raw) {
     case "hit": {                                              // friendly fire: a teammate's round or blast reached somebody
       const to = team.members.get(String(msg.to)), dmg = Number(msg.dmg);
       if (!to || to === me || !to.ws || !(dmg > 0) || !take(ws.hits)) return;
+      if (matchOn(team) && team.M.tm && sideOf(team.M, to.id) === sideOf(team.M, me.id)) return;      // (your own side can't be hurt)
       return send(to.ws, { t: "hurt", from: me.id, dmg: Math.min(dmg, 3) * (matchOn(team) ? 1 : CFG.ff), k: msg.k === "ride" ? "ride" : msg.k === "run" ? "run" : "foot", boom: Math.min(10, Number(msg.boom) || 0) });
     }
     case "dm": {                                               // start or stop a deathmatch
       if (!take(ws.chat)) return;
-      if (msg.on) { if (!matchOn(team)) matchStart(team, me, Math.round(num(msg.min, 15, 5, 60)), Math.round(num(msg.goal, 15, 1, 50))); }
+      if (msg.on) { if (!matchOn(team)) matchStart(team, me, Math.round(num(msg.min, 15, 5, 60)), Math.round(num(msg.goal, 15, 1, 50)), msg.teams === true); }
       else if (matchOn(team)) matchEnd(team, "stopped");
       return;
     }
@@ -338,6 +344,16 @@ async function onMessage(ws, raw) {
       sys(team, `${me.name} started a new game. Sir Honksalot has escaped again!`); toTeam(team, huntState(team)); return touchTeam(team);
     }
   }
+}
+
+// a player's voice: 40 ms of sound at a time as a binary message (see tools/voice/talk.js), passed on to the team as it is, never kept.
+// Only its first bytes are ours: the kind (1), and whose it is (the slot, put in here so nobody can speak as somebody else)
+const VOICE_MAX = 512;
+function onVoice(ws, data) {
+  const team = ws.team, me = ws.member;
+  if (!team || !me || !Buffer.isBuffer(data) || data.length < 8 || data.length > VOICE_MAX || data[0] !== 1 || !take(ws.voice)) return;
+  const out = Buffer.from(data); out[1] = (data[1] & 1) | (me.slot << 4);
+  for (const m of team.members.values()) if (m !== me && m.ws?.readyState === 1 && m.ws.bufferedAmount < 65536) m.ws.send(out);      // (late words are worth nothing: a slow line misses some)
 }
 
 /* ---------------------------------------------------------------- the game's files */
@@ -407,13 +423,13 @@ server.on("upgrade", (req, socket, head) => {
 });
 wss.on("connection", (ws, req) => {
   ws.ip = clientIp(req);
-  ws.rl = bucket(60, 120); ws.chat = bucket(1.2, 5); ws.hits = bucket(25, 40);
+  ws.rl = bucket(60, 120); ws.chat = bucket(1.2, 5); ws.hits = bucket(25, 40); ws.voice = bucket(28, 40);
   ws.alive = true;
   ws.on("pong", () => { ws.alive = true; });
-  ws.on("message", (data, binary) => { if (!binary) onMessage(ws, data.toString()).catch(err => log("Message:", err.message)); });
+  ws.on("message", (data, binary) => { if (binary) onVoice(ws, data); else onMessage(ws, data.toString()).catch(err => log("Message:", err.message)); });
   ws.on("close", () => leave(ws, false));
   ws.on("error", () => {});
-  send(ws, { t: "hi", proto: PROTO, max: CFG.teamMax, ff: CFG.ff });
+  send(ws, { t: "hi", proto: PROTO, max: CFG.teamMax, ff: CFG.ff, voice: 1 });
 });
 setInterval(() => {                                            // drop connections that stopped answering
   for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); }

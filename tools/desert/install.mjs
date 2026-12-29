@@ -1,7 +1,7 @@
 // Puts the bone desert and the flyovers into a page:   node tools/desert/install.mjs <in.html> <out.html>
 // Works on any version of the page: a page that has them already gets the blocks replaced, a page without gets the hooks too.
 import { readFileSync, writeFileSync } from "node:fs";
-const [, , inn, out] = process.argv, src = f => readFileSync(new URL("./" + f, import.meta.url), "utf8").replace(/\r/g, "");
+const [, , inn, out] = process.argv, src = f => readFileSync(new URL("./" + f, import.meta.url), "utf8").replace(/\r/g, "").replace("  /*KINGTRICKS*/\n", () => readFileSync(new URL("./kingtricks.js", import.meta.url), "utf8").replace(/\r/g, ""));
 let s = readFileSync(inn, "utf8"); const crlf = s.includes("\r\n"); s = s.replace(/\r/g, "");
 const START = k => `/* ==== ${k} START (made from tools/desert by install.mjs: edit it there) ==== */\n`, END = k => `/* ==== ${k} END ==== */\n`;
 const once = (a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error(`anchor found ${n} times: ${a.slice(0, 90)}`); s = s.replace(a, () => b); };

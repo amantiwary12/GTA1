@@ -27,7 +27,7 @@ const REAL = { ok: false, L: {}, img: {}, phone: !globalThis.process?.versions?.
 }
 REAL.u = { tC: { value: REAL.tC }, tN: { value: REAL.tN }, uDet: { value: null }, uSign: { value: REAL.sign }, uWet: { value: 0 }, uFine: { value: 1 } };
 REAL.GLSL = `
-uniform highp sampler2DArray tC, tN; uniform sampler2D uDet, uSign; uniform vec4 uL, uWin, uOpt; uniform vec3 uMean, uBay, uHor, uSun, uSunCol; uniform float uWet, uFine;
+uniform highp sampler2DArray tC, tN; uniform sampler2D uDet, uSign; uniform vec4 uL, uWin, uOpt; uniform vec3 uMean, uBay, uHor, uSun, uSunCol; uniform float uWet, uFine, uMoss;
 varying vec3 fW, fN; varying vec2 fU;
 vec3 rEm, rNv; float rRough, rMetal, rSun, rAO;
 float rh(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -66,6 +66,7 @@ REAL.MAIN = `
   { vec3 q0 = cross(dp2, N0), q1 = cross(N0, dp1); vec3 T = q0 * gx.x + q1 * gy.x, B = q0 * gx.y + q1 * gy.y; float d = max(dot(T, T), dot(B, B)); float k = d > 0.0 ? inversesqrt(d) : 0.0; rNv = normalize(N0 + (T * nr.x + B * nr.y) * k); }
   alb *= 1.0 + (dA.g - 0.5) * 0.45 + (dB.g - 0.5) * 0.22;
   if (abs(N0.y) < 0.4) alb *= mix(vec3(1.0), vec3(0.60, 0.56, 0.50), smoothstep(0.5, 0.72, texture2D(uDet, vec2((fW.x + fW.z) * 0.31, fW.y * 0.023)).g) * 0.55);
+  if (uMoss > 0.0) { float ms = texture2D(uDet, fW.xz * 0.83 + fW.y * 0.61).r, mk = smoothstep(0.62, 0.86, dA.g * 0.42 + dB.g * 0.34 + ms * 0.14 + max(N0.y, 0.0) * 0.2 + uMoss * 0.36) * 0.88; alb = mix(alb, mix(vec3(0.045, 0.078, 0.016), vec3(0.15, 0.235, 0.042), ms), mk); rRough = mix(rRough, 0.95, mk); }      // (moss where the wet stays: in patches, more on what faces up)
   if (uOpt.z > 0.5 && N0.y > 0.6) {      // ground: rain darkens it and stands in its hollows
     float pud = smoothstep(0.50, 0.60, dA.g * 0.55 + dB.g * 0.45 + uWet * 0.05) * uWet * uOpt.y; alb *= 1.0 - 0.45 * uWet; rRough = mix(rRough, 0.05, max(pud, uWet * 0.55)); rNv = normalize(mix(rNv, N0, pud * 0.96));
     float t = uWet * (1.0 - pud); vec3 rN = rNv; if (uWet > 0.01) { vec3 R = reflect(Vw, rN); R.y = abs(R.y); rEm += rsky(R) * (0.04 + 0.96 * pow(1.0 - max(-dot(Vw, rN), 0.0), 5.0)) * (pud + t * 0.22); }
@@ -160,7 +161,7 @@ REAL.MAIN = `
 // hooks a material up to the above. L: a surface's name
 REAL.hook = (m, o = {}) => {
   const S = REAL.L[o.layer] ?? { i: 0, t: 2, mean: [0.5776, 0.5776, 0.5776] }, kind = o.kind ?? 0, t = o.tile ?? S.t, bay = o.bay ?? [3.2, 3.4], u = { ...REAL.u, uL: { value: new THREE.Vector4(S.i, t, o.tint ?? 1, o.bump ?? 1) }, uMean: { value: new THREE.Vector3(...S.mean) }, uBay: { value: new THREE.Vector3(bay[0], bay[1], o.per ?? 4) },
-    uWin: { value: new THREE.Vector4(...(kind ? o.win ?? [0.8, 0.95, 2.4, 2.75] : [o.rk ?? 1, o.r0 ?? 0, 0, 0])) }, uOpt: { value: new THREE.Vector4(o.depth ?? 0.2, o.mix ?? 0, o.ground ? 1 : 0, o.metal ?? 0) }, uHor: SKY.u.uHor, uSun: SKY.u.uSun, uSunCol: SKY.u.uSunCol };
+    uWin: { value: new THREE.Vector4(...(kind ? o.win ?? [0.8, 0.95, 2.4, 2.75] : [o.rk ?? 1, o.r0 ?? 0, 0, 0])) }, uOpt: { value: new THREE.Vector4(o.depth ?? 0.2, o.mix ?? 0, o.ground ? 1 : 0, o.metal ?? 0) }, uHor: SKY.u.uHor, uSun: SKY.u.uSun, uSunCol: SKY.u.uSunCol, uMoss: { value: kind ? 0 : o.moss ?? { plank: 0.42, shake: 0.55, rubble: 0.6, ashlar: 0.42, oldwall: 0.34, brick: 0.26, brick2: 0.26, block: 0.24, cliff: 0.45, clay: 0.34, slate: 0.3 }[o.layer] ?? 0 } };
   if (!kind) u.uOpt.value.y = o.mix ?? (o.ground ? 1 : 0);
   m.customProgramCacheKey = () => `real-${kind}-${o.box ? 1 : 0}`;
   m.onBeforeCompile = sh => { REAL.u.uDet.value ??= DETAIL; Object.assign(sh.uniforms, u); const F = "#include <lights_fragment_end>";

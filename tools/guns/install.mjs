@@ -102,4 +102,8 @@ if (!s.includes("woundBy(o, kind, dmg, at, src);")) {
   once("    if (dx * dx + dy * dy + dz * dz < b.r * b.r && t < bt) { bt = t; best = b; }\n  }\n  return best", "    if (dx * dx + dy * dy + dz * dz < b.r * b.r && t < bt) { const z = zoneAt(b, p.y + _md.y * t, Math.hypot(dx, dz)); if (z === false) continue; s.zone = z; bt = t; best = b; }\n  }\n  return best");
   once("  if (dmg <= 0) return;\n  if (kind === \"mate\"", "  if (dmg <= 0) return;\n  if (src?.zone) { dmg = woundBy(o, kind, dmg, at, src); if (dmg === null) return; }\n  if (kind === \"mate\"");
 }
+// an officer's pistol: in both hands while there's something to aim at, else in the holster on the right hip
+if (!s.includes("function hipGun(")) { const put = (x, y) => { if (s.split(x).length !== 2) throw new Error("the holster: " + x.slice(0, 60)); s = s.replace(x, () => y); };
+  put("function poseHuman(H, dt) {\n", "function hipGun(b) { const k = NPC_FEMALE(b.name) ? 0.94 : 1, g = b.guns.hip ??= (() => { const m = carried(\"pistol\"); b.root.add(m); return m; })(); g.visible = true; g.position.set(-0.205 * k, 0.99 * k, 0.0); g.quaternion.setFromUnitVectors(_nD.set(0, 0, 1), _nG.set(-0.08, -1, 0.12).normalize()); }\nfunction poseHuman(H, dt) {\n");
+  put('    if (f.kind === "police" && aim && WANT.level >= 2) return holdGun(b, "pistol", true);\n', '    if (f.kind === "police" && aim && WANT.level >= 2) return holdGun(b, "pistol", true);\n    if (f.kind === "police") hipGun(b);\n'); }
 writeFileSync(out, crlf ? s.replace(/\n/g, "\r\n") : s); console.log("guns installed into", out, "(pictures:", (pics.length / 1024).toFixed(0), "KB)");

@@ -1,0 +1,46 @@
+/* ==== SENSES START ==== (made from tools/nature by install.mjs: don't edit it in the page)
+   What you hear: rounds and rockets going past your head (from the side they pass on, falling in pitch), and the place you're in: wind
+   on the heights, the desert's moan, leaves and birds in the woods, a city's hum, the sea, crickets after dark. All made with Web Audio.
+   And your feet: each one stands on the ground it's over (inverse kinematics), so on a slope or a step one knee bends. */
+const SENSES = { passed: 0, foot: { L: 0, R: 0, hip: 0 }, w: {}, next: 0, bird: 2, city: 6 };
+SENSES.start = () => {
+  if (SENSES.on || !audio?.ctx.createBufferSource || !audio.ctx.createStereoPanner) return !!SENSES.on; const c = audio.ctx, n = c.sampleRate * 4, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let k = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; k += (w - k) * 0.12; d[i] = w * 0.55 + k * 0.9; } for (let i = 0; i < 4000; i++) { const f = i / 4000; d[n - 4000 + i] = d[n - 4000 + i] * (1 - f) + d[i] * f; } SENSES.noise = b;
+  const loop = (type, hz, q, lfo, depth) => { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; f.type = type; f.frequency.value = hz; f.Q.value = q; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(audio.master); s.start(0, Math.random() * 3); if (lfo) { const o = c.createOscillator(), a = c.createGain(); o.frequency.value = lfo; a.gain.value = depth; o.connect(a); a.connect(f.frequency); o.start(); } return g; };
+  SENSES.bed = { wind: loop("lowpass", 420, 0.6, 0.11, 190), moan: loop("bandpass", 430, 9, 0.07, 170), leaves: loop("highpass", 3300, 0.4, 0.17, 900), hum: loop("lowpass", 145, 0.8, 0.05, 25), sea: loop("lowpass", 700, 0.5, 0.09, 420), crickets: loop("bandpass", 4700, 26, 0, 0) };
+  return SENSES.on = true;
+};
+SENSES.burst = (o) => { const c = audio.ctx, t = c.currentTime + (o.at ?? 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = SENSES.noise; f.type = "bandpass"; f.Q.value = o.q ?? 3; f.frequency.setValueAtTime(o.from, t); f.frequency.exponentialRampToValueAtTime(o.to, t + o.len); p.pan.value = Math.max(-1, Math.min(1, o.pan ?? 0));
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, o.vol), t + o.len * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + o.len); s.connect(f); f.connect(g); g.connect(p); p.connect(audio.master); s.start(t, Math.random() * 3); s.stop(t + o.len + 0.05); };
+SENSES.tone = (hz, to, len, vol, pan, at = 0, type = "sine") => { const c = audio.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner(); o.type = type; o.frequency.setValueAtTime(hz, t); o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + len * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + len); p.pan.value = pan; o.connect(g); g.connect(p); p.connect(audio.master); o.start(t); o.stop(t + len + 0.02); };
+const _snA = new THREE.Vector3(), _snB = new THREE.Vector3();
+// a round about to go `step` metres from p along d: does it pass close by your ears?
+SENSES.pass = (s, p, d, step) => {
+  if (s.heard) return; const e = camera.position, big = !!(s.missile || s.boom >= 2.5), reach = big ? 45 : 9; _snA.subVectors(e, p); const along = _snA.dot(d);
+  if (s.byPlayer) { if (s.t > 0.06 && !big) { s.heard = true; if (SENSES.start()) SENSES.burst({ from: 3400, to: 700, len: 0.42, vol: 0.05, q: 2.2, at: 0.05 }); } else if (big && s.t > 0.05) { s.heard = true; if (SENSES.start()) SENSES.burst({ from: 1500, to: 240, len: 1.6, vol: 0.2, q: 1 }); } return; }
+  if (along < 0 || along > step) return; const off = _snB.copy(d).multiplyScalar(along).add(p).sub(e).length(); if (off > reach) return; s.heard = true; SENSES.passed++; if (!SENSES.start()) return;
+  camera.getWorldDirection(_snA); const right = _snB.copy(d).multiplyScalar(along).add(p).sub(e), pan = (right.x * -_snA.z + right.z * _snA.x) / Math.max(1, off), k = 1 - off / reach;
+  if (big) { SENSES.burst({ from: 1900, to: 170, len: 1.3, vol: 0.5 * k + 0.05, q: 0.9, pan }); return; }
+  SENSES.burst({ from: 7200, to: 5200, len: 0.028, vol: 0.55 * k + 0.05, q: 0.7, pan });                                              // the crack
+  SENSES.burst({ from: 4300 + Math.random() * 900, to: 900, len: 0.2 + Math.random() * 0.1, vol: 0.42 * k + 0.04, q: 5, pan, at: 0.008 }); if (Math.random() < 0.35) SENSES.tone(2600, 900, 0.32, 0.05 * k, pan, 0.02, "triangle");      // the whine
+};
+SENSES.update = dt => {
+  if (!audio || GAME.state !== "play" || (SENSES.next -= dt) > 0) return; SENSES.next = 0.3; if (!SENSES.start()) return; const p = playerPos(), x = p.x, z = p.z, E = edgeD(x, z), up = p.y - terrainHeight(x, z), under = P.under ? 0 : 1, night = isNight ? 1 : 0;
+  let trees = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) trees += (TREES.by?.get(Math.floor(x / 40 + i) * 10007 + Math.floor(z / 40 + j))?.length ?? 0) / 5; const wood = Math.min(1, trees / 22) * smooth(60, 15, up), des = 1 - smooth(-60, 120, desEdge(x, z)), city = Math.max(...OUTER.map(o => 1 - smooth(260, 620, Math.hypot(o.x - x, o.z - z))), ...TOWNS.map(o => 0.6 * (1 - smooth(120, 260, Math.hypot(o.x - x, o.z - z))))), sea = smooth(SEA.c0 - 420, SEA.c0 - 40, E), high = smooth(25, 110, p.y);
+  const inn = (P.vhome || P.room || P.vehicle || P.ride || P.heli || P.mil ? 0.3 : 1) * under, W = SENSES.w = { wind: (0.03 + 0.09 * high + 0.05 * des + 0.03 * wood) * inn, moan: 0.16 * des * inn, leaves: 0.022 * wood * inn, hum: 0.34 * city * inn * (night ? 0.6 : 1), sea: 0.16 * sea * inn, crickets: 0.05 * night * (1 - des * 0.6) * (1 - city) * (1 - high) * inn }, t = audio.ctx.currentTime; for (const k in W) SENSES.bed[k].gain.setTargetAtTime(W[k] * (k === "crickets" ? 0.6 + 0.4 * Math.sin(t * 2.1) : 1), t, 0.7);
+  // a bird in the trees by day, an owl by night, a crow over the dunes; somewhere in the city a horn
+  if ((SENSES.bird -= 0.3) < 0 && inn === 1) { SENSES.bird = 1.2 + Math.random() * (wood > 0.25 ? 3.5 : 14); const pan = Math.random() * 2 - 1, v = 0.02 + Math.random() * 0.03; if (des > 0.5) { if (Math.random() < 0.4) for (let i = 0; i < 3; i++) SENSES.tone(720, 520, 0.22, v * 0.8, pan, i * 0.34, "sawtooth"); } else if (night) { if (wood > 0.2 && Math.random() < 0.4) { SENSES.tone(390, 350, 0.3, v, pan); SENSES.tone(400, 330, 0.7, v, pan, 0.45); } } else if (city < 0.7) { const f = 2300 + Math.random() * 2600, n = 2 + (Math.random() * 5 | 0), dn = Math.random() < 0.5; for (let i = 0; i < n; i++) SENSES.tone(f * (dn ? 1.25 : 0.9), f * (dn ? 0.85 : 1.3), 0.07 + Math.random() * 0.08, v, pan, i * (0.12 + Math.random() * 0.05)); } }
+  if ((SENSES.city -= 0.3) < 0) { SENSES.city = 7 + Math.random() * 16; if (city > 0.5 && inn === 1) { const pan = Math.random() * 1.6 - 0.8, f = 330 + Math.random() * 120, l = 0.18 + Math.random() * 0.4; SENSES.tone(f, f * 0.99, l, 0.018, pan, 0, "square"); SENSES.tone(f * 1.26, f * 1.25, l, 0.014, pan, 0, "square"); } }
+};
+/* the feet: after the walk has posed you, the hips sink until the lower foot reaches its ground, and each leg bends to put its foot there */
+const _ftV = [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3());
+SENSES.feet = dt => {
+  const B = P.bones, F = SENSES.foot; if (!B || !B.Hips?.parent) return; const r = P.root.position, still = P.vel.x * P.vel.x + P.vel.z * P.vel.z < 0.05, k = 1 - Math.exp(-dt * (still ? 9 : 16)); P.root.updateMatrixWorld(true); let low = 0; const on = Math.abs(P.vel.y) < 2.5;
+  for (const s of ["Left", "Right"]) { const f = B[s + "Foot"].getWorldPosition(_ftV[0]), g = on ? groundUnder(f.x, r.y + 0.55, f.z) - r.y : 0, want = Math.abs(g) < 0.5 ? Math.max(-0.38, Math.min(0.38, g)) : 0; F[s[0]] += (want - F[s[0]]) * k; low = Math.min(low, F[s[0]]); }
+  F.hip += (low - F.hip) * k; if (Math.abs(F.L) + Math.abs(F.R) < 0.012) return;
+  const h = B.Hips, w = h.getWorldPosition(_ftV[1]); w.y += F.hip; const T = { Left: B.LeftFoot.getWorldPosition(new THREE.Vector3()), Right: B.RightFoot.getWorldPosition(new THREE.Vector3()) }; h.position.copy(h.parent.worldToLocal(w)); h.updateMatrixWorld(true);
+  const yaw = P.root.rotation.y;
+  for (const s of ["Left", "Right"]) { const hip = B[s + "UpLeg"], knee = B[s + "Leg"], foot = B[s + "Foot"], t = T[s]; t.y += F[s[0]]; const q = foot.getWorldQuaternion(new THREE.Quaternion()), a = hip.getWorldPosition(_ftV[2]), b = knee.getWorldPosition(_ftV[3]), c = foot.getWorldPosition(_ftV[4]), l1 = a.distanceTo(b), l2 = b.distanceTo(c), d = t.sub(a), L = Math.max(0.1, Math.min(d.length(), (l1 + l2) * 0.998)); d.normalize();
+    const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), y = Math.sqrt(Math.max(0, l1 * l1 - x * x)), n = _ftV[5].set(Math.sin(yaw), 0, Math.cos(yaw)); n.addScaledVector(d, -n.dot(d)).normalize(); const end = a.clone().addScaledVector(d, L);
+    aimBone(hip, knee, d.clone().multiplyScalar(x).addScaledVector(n, y)); aimBone(knee, foot, end.sub(knee.getWorldPosition(_ftV[3]))); foot.quaternion.copy(foot.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q)); foot.updateMatrixWorld(true); }
+};
+/* ==== SENSES END ==== */

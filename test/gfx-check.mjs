@@ -1,6 +1,6 @@
 // used by gfx-only.mjs (tools/gfx)
 export function gfxCheck(T, frame, run, check) {
-  const { GFX, TREELOD, HUMANS, SKY, sun, WORLD, scene } = T, count = () => TREELOD.kinds.reduce((n, K) => n + (K.leafy ? K.near.count + K.far.count : 0), 0), near = () => TREELOD.kinds.reduce((n, K) => n + (K.leafy ? K.near.count : 0), 0);
+  const { GFX, TREELOD, HUMANS, SKY, sun, WORLD, scene } = T, count = () => TREELOD.kinds.reduce((n, K) => n + (K.leafy ? K.near.count + K.far.count + (K.thin?.count ?? 0) : 0), 0), near = () => TREELOD.kinds.reduce((n, K) => n + (K.leafy ? K.near.count : 0), 0);
   const tiles = () => scene.children.filter(o => o.name === "terrainTile").length, t0 = tiles(), seen = [];
   T.placePlayer(1, 262, Math.PI); run(0.5);
   for (const k of GFX.ORDER) { GFX.set(k, false); run(0.3); const c = GFX.c; seen.push({ k, trees: count(), near: near(), fog: scene.fog.far });

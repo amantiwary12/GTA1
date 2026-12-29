@@ -1,7 +1,7 @@
 export function wallsCheck(T, frame, check) {
-  const { THREE, scene, POST_GRID, terrainHeight: H } = T, C = 4, seen = new Map(), v = new THREE.Vector3(), m = new THREE.Matrix4(), key = (x, z) => Math.floor(x / C) * 20011 + Math.floor(z / C);
+  const { THREE, scene, POST_GRID, terrainHeight: H0 } = T, H = (x, z) => (x > 5155 && x < 5550 && z > 699 && z < 1213 ? Math.max(-3.4, H0(x, z)) : H0(x, z)) /* (the quay stands in the sea) */, C = 4, seen = new Map(), v = new THREE.Vector3(), m = new THREE.Matrix4(), key = (x, z) => Math.floor(x / C) * 20011 + Math.floor(z / C);
   scene.updateMatrixWorld(true);
-  const put = (x, y, z) => { const k = key(x, z); let l = seen.get(k); if (!l) seen.set(k, (l = [])); if (l.length < 24000) l.push(x, y, z); };
+  const put = (x, y, z) => { const k = key(x, z); let l = seen.get(k); if (!l) seen.set(k, (l = [])); if (l.length < 72000) l.push(x, y, z); };
   const posts = [...POST_GRID.values()].flat(), near = new Set(); for (const p of posts) for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) near.add(key(p.x + i * C, p.z + j * C));
   const add = (x, y, z) => { if (near.has(key(x, z)) || near.has(key(x - 0.01, z - 0.01)) || near.has(key(x + 0.01, z + 0.01))) { const h = H(x, z); if (y > h + 0.2 && y < h + 14) put(x, y, z); } };
   scene.traverse(o => { if (!o.isMesh || o.userData.collider || o.material?.visible === false || !o.geometry?.attributes?.position) return;
