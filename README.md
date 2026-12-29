@@ -61,7 +61,8 @@ npm start                   # http://localhost:8080/
 | Key | Action |
 | --- | --- |
 | W A S D | Move / drive |
-| Shift | Run (V toggles always-run) |
+| Shift | Run (M toggles always-run) |
+| V | Hold to talk to your team |
 | F | Get in or out, use, talk |
 | G | Ride as passenger |
 | C | Cockpit / in-cab view |
