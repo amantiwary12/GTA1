@@ -40,29 +40,33 @@ function treeKit() {
   const crown = o => (W, L, F) => {
     const lean = v(rr(-0.25, 0.25), o.h, rr(-0.25, 0.25)), mid = v(0, o.top * 0.62, 0);
     tube(W, [v(0, -0.25, 0), v(lean.x * 0.1, o.h * 0.45, lean.z * 0.9), lean], o.r, o.r * 0.72, 10, 5, 0.75); tube(F, [v(0, -0.2, 0), v(0, o.h * 0.5, 0), lean], o.r * 1.15, o.r * 0.75, 5, 2);
-    for (let k = 0; k < o.boughs; k++) { const lead = k === 0, a = k * 2.399 + rr(-0.3, 0.3), out = lead ? 0.5 : o.wide * rr(0.72, 1.05), rise = lead ? o.top - o.h - 0.5 : (o.top - o.h) * rr(0.32, 0.78), s = v(lean.x, lean.y - (lead ? 0.1 : rr(0, 0.35) * o.h * 0.5), lean.z);
+    for (let k = 0; k < o.roots; k++) { const a = k * 6.283 / o.roots + rr(-0.3, 0.3), l = o.r * rr(2.2, 3.6), c = Math.cos(a), s = Math.sin(a); tube(W, [v(c * o.r * 0.5, o.r * rr(1.3, 2.1), s * o.r * 0.5), v(c * o.r * 1.25, o.r * 0.55, s * o.r * 1.25), v(c * l, -0.12, s * l)], o.r * 0.42, o.r * 0.1, 4, 2); }
+    for (let k = 0; k < o.boughs; k++) { const lead = k === 0, a = k * 2.399 + rr(-0.3, 0.3), out = lead ? 0.5 : o.wide * rr(0.72, 1.05), rise = lead ? o.top - o.h - 0.5 : (o.top - o.h) * rr(0.32, 0.78), s = v(lean.x, lean.y - (lead ? 0.1 : rr(0, 0.35) * o.h * 0.6), lean.z);
       const at = (d, y, da = 0) => v(s.x + Math.cos(a + da) * d, s.y + y, s.z + Math.sin(a + da) * d), P = [s, at(out * 0.3, rise * 0.42, rr(-0.2, 0.2)), at(out * 0.68, rise * 0.74, rr(-0.25, 0.25)), at(out, rise)], q = lead ? 0.62 : 0.46;
-      const C = tube(W, P, o.r * q, o.r * 0.1, 5, 4); tube(F, [P[0], P[2], P[3]], o.r * q, o.r * 0.12, 3, 2);
+      const C = tube(W, P, o.r * q, o.r * 0.1, 5, 3); tube(F, [P[0], P[2], P[3]], o.r * q, o.r * 0.12, 3, 2);
       twigs(L, P[3], o.puff, o.n, o.size, mid);
       for (let j = 0; j < o.forks; j++) { const t = 0.34 + 0.56 * (j + r() * 0.5) / o.forks, b = C.getPoint(t), sg = j % 2 ? 1 : -1, fa = a + sg * rr(0.55, 1.15), fl = o.wide * rr(0.3, 0.5) * (1.15 - t * 0.5), e = v(b.x + Math.cos(fa) * fl, b.y + rr(0.25, 0.9) * fl * o.up, b.z + Math.sin(fa) * fl);
         tube(W, [b, v((b.x + e.x) / 2, (b.y + e.y) / 2 + fl * 0.13, (b.z + e.z) / 2), e], o.r * 0.17, o.r * 0.04, 3, 2); twigs(L, e, o.puff * 0.9, o.n, o.size, mid); } }
   };
   const conifer = kind((W, L, F) => {
     tube(W, [v(0, -0.2, 0), v(0.06, 4, 0.03), v(-0.04, 8, 0), v(0, 11.2, 0)], 0.33, 0.03, 8, 6, 0.5); tube(F, [v(0, -0.2, 0), v(0, 5, 0), v(0, 11, 0)], 0.36, 0.04, 4, 2);
-    for (let y = 1.3, i = 0; y < 10.9; y += 0.56 + 0.22 * (1 - y / 11), i++) { const f = (y - 1.3) / 9.6, full = (3.0 * Math.pow(1 - f, 0.85) + 0.32) * (i % 3 === 1 ? 0.8 : 1), n = f > 0.7 ? 4 : 5, mid = v(0, y + 0.3, 0);
+    for (let y = 2.05, i = 0; y < 10.9; y += 0.56 + 0.22 * (1 - y / 11), i++) { const f = (y - 1.3) / 9.6, full = (3.0 * Math.pow(1 - f, 0.85) + 0.32) * (i % 3 === 1 ? 0.8 : 1), n = f > 0.7 ? 4 : 5, mid = v(0, y + 0.3, 0);
       for (let k = 0; k < n; k++) { if (r() < 0.07 && f < 0.7) continue; const a = k * 6.283 / n + i * 0.73 + rr(-0.25, 0.25), len = full * rr(0.72, 1.12), droop = 0.1 + (1 - f) * 0.32 + rr(-0.08, 0.1);
         for (const tw of [-0.45, 0.45]) { const g = new THREE.PlaneGeometry(len * 0.74, len), p = g.attributes.position; g.translate(0, len / 2, 0); g.rotateY(tw); for (let j = 0; j < p.count; j++) if (p.getY(j) > len * 0.5) p.setZ(j, p.getZ(j) + len * 0.12); g.rotateX(-Math.PI / 2 - droop); g.rotateY(-a - Math.PI / 2); g.translate(0, y, 0); shade(g, mid, len * 0.45); L.push(g); }
         if (f < 0.55 && k % 2 === 0 && i % 2 === 0) tube(W, [v(0, y + 0.05, 0), v(Math.cos(a) * len * 0.4, y - len * 0.4 * droop, Math.sin(a) * len * 0.4), v(Math.cos(a) * len * 0.8, y - len * 0.75 * droop, Math.sin(a) * len * 0.8)], 0.055, 0.012, 3, 2); } }
     for (let k = 0; k < 3; k++) { const g = new THREE.PlaneGeometry(0.5, 1); g.translate(0, 0.5, 0); g.rotateY(k * 1.05); g.translate(0, 10.5, 0); shade(g, v(0, 10, 0), 0.4); L.push(g); }
   }, needles, pine);
-  const broad = kind(crown({ h: 2.3, r: 0.36, boughs: 7, wide: 3.0, top: 7.6, forks: 3, up: 0.8, puff: 1.0, n: 4, size: 2.05 }), leaves, bark);
-  const oak = kind(crown({ h: 2.1, r: 0.56, boughs: 8, wide: 4.3, top: 7.4, forks: 4, up: 0.55, puff: 1.25, n: 3, size: 2.5 }), leaves, bark);
+  const broad = kind(crown({ h: 4.9, r: 0.47, boughs: 8, wide: 3.9, top: 13.4, forks: 3, up: 0.8, puff: 1.35, n: 4, size: 2.9, roots: 5 }), leaves, bark);
+  const oak = kind(crown({ h: 3.9, r: 0.76, boughs: 8, wide: 5.8, top: 12.2, forks: 4, up: 0.6, puff: 1.65, n: 3, size: 3.45, roots: 7 }), leaves, bark);
   const poplar = kind((W, L, F) => { tube(W, [v(0, -0.2, 0), v(0.08, 5, 0), v(0, 11, 0)], 0.28, 0.03, 9, 7, 0.5); tube(F, [v(0, -0.2, 0), v(0, 5, 0), v(0, 10.5, 0)], 0.3, 0.05, 4, 2);
     for (let y = 1.9, k = 0; y < 11; y += 0.36, k++) { const f = Math.max(0, y - 6.5) / 5, d = 0.85 * (1 - f * f) * Math.min(1, (y - 0.8) / 2) + 0.12, a = k * 2.4, t = v(Math.cos(a) * d, y + 0.7, Math.sin(a) * d); if (k % 2) tube(W, [v(0, y - 0.3, 0), v(t.x * 0.6, y + 0.1, t.z * 0.6), t], 0.05, 0.012, 4, 2); twigs(L, t, 0.42, 3, 1.6, v(0, y, 0)); } }, leaves, bark);
   const birch = kind((W, L, F) => { const T = tube(W, [v(0, -0.2, 0), v(0.2, 3, 0.05), v(0.1, 6.5, -0.05), v(0.35, 9.8, 0.1)], 0.18, 0.025, 9, 8, 0.35); tube(F, [v(0, -0.2, 0), v(0.2, 5, 0), v(0.35, 9.6, 0.1)], 0.2, 0.05, 4, 2);
     for (let k = 0; k < 15; k++) { const s = 0.3 + k * 0.045, b = T.getPoint(s), a = k * 2.4, d = 1.75 * (1.15 - s) * rr(0.8, 1.2) + 0.25, m = v(b.x + Math.cos(a) * d * 0.55, b.y + 0.75, b.z + Math.sin(a) * d * 0.55), e = v(b.x + Math.cos(a) * d, b.y + 0.7, b.z + Math.sin(a) * d); tube(W, [b, m, e], 0.045, 0.01, 4, 3); twigs(L, m, 0.45, 2, 1.2, v(0.2, 6, 0)); twigs(L, v(e.x, e.y - 0.25, e.z), 0.55, 3, 1.4, v(0.2, 6, 0)); } twigs(L, v(0.35, 9.8, 0.1), 0.5, 6, 1.0, v(0.2, 6, 0)); }, leaves, old.kinds[4].woodMat);
   const bush = kind((W, L) => { for (let k = 0; k < 7; k++) { const a = k * 2.4, d = rr(0.35, 0.8), e = v(Math.cos(a) * d, rr(0.55, 1.05), Math.sin(a) * d); tube(W, [v(0, -0.1, 0), v(e.x * 0.35, e.y * 0.6, e.z * 0.35), e], 0.035, 0.01, 4, 2); twigs(L, e, 0.42, 3, 1.15, v(0, 0.15, 0)); } }, leaves, bark);
   const pw = []; { tube(pw, [v(0, -0.3, 0), v(0.35, 2.8, 0), v(0.95, 5.6, 0), v(1.6, 8.25, 0)], 0.25, 0.14, 10, 9, 0.5); } const palm = { wood: mergeGeometries(pw), leaf: old.kinds[6].leaf, leafMat: fronds, woodMat: palmB }; { const f = []; tube(f, [v(0, -0.3, 0), v(0.65, 4.2, 0), v(1.6, 8.25, 0)], 0.27, 0.15, 4, 2); palm.wood.userData.low = f[0].toNonIndexed(); }
+  const tall = (K, f, w = 1) => { for (const g of [K.wood, K.leaf, K.wood.userData.low]) if (g) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * w, p.getY(i) > 0 ? p.getY(i) * f : p.getY(i), p.getZ(i) * w); g.computeBoundingSphere(); g.boundingBox = null; } };
+  tall(conifer, 1.75, 1.22); tall(poplar, 1.6, 1.15); tall(birch, 1.5, 1.2);
+  { palm.leaf = palm.leaf.clone().translate(0, -8.25, 0).scale(1.18, 1.18, 1.18).translate(0, 11.8, 0); palm.leaf.translate(1.6 - 1.6 * 1.18, 0, 0); for (const g of [palm.wood, palm.wood.userData.low]) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, p.getY(i) * 11.8 / 8.25); g.computeBoundingSphere(); } }
   return { kinds: [conifer, broad, poplar, oak, birch, bush, palm] };
 }
 // whole woods: `open` says where a tree may stand, `line` up to what height. Close enough together for their crowns to meet, thinner towards the edge.

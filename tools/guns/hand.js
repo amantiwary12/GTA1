@@ -45,6 +45,10 @@ function holdWith(B, m, yaw, left = true) {
   if (L[3] === "wrap") { armTo(B, "Left", _t1.copy(G).addScaledVector(d, -0.052).addScaledVector(r, -0.05).addScaledVector(u, -0.06).clone(), yaw); closeHand(B, "Left", _t2.copy(d).addScaledVector(r, 0.35), u, "grip"); return; }
   const act = m.userData.pump && m.userData.act ? m.userData.act.position.z : 0, at = m.localToWorld(_t1.set(L[0], L[1], L[2] + act)).clone();
   if (L[3] === "fist") { armTo(B, "Left", at.addScaledVector(d, -0.075).addScaledVector(r, -0.035).addScaledVector(u, -0.045), yaw); closeHand(B, "Left", _t2.copy(d).addScaledVector(r, 0.15), u, "grip"); }
-  else { armTo(B, "Left", at.addScaledVector(d, -0.07).addScaledVector(r, -0.045).addScaledVector(u, -0.035), yaw); closeHand(B, "Left", _t2.copy(d).addScaledVector(r, 0.55).addScaledVector(u, 0.1), _r1.copy(r).multiplyScalar(-1), "under"); }
+  else {
+    at.addScaledVector(d, -0.072).addScaledVector(r, -0.037).addScaledVector(u, -0.036); const S = B.LeftArm.getWorldPosition(_r1), E = B.LeftForeArm.getWorldPosition(_t2), R = (S.distanceTo(E) + E.distanceTo(B.LeftHand.getWorldPosition(_u1))) * 0.985;
+    _u1.subVectors(at, S); const al = _u1.dot(d), off = Math.sqrt(Math.max(0, _u1.lengthSq() - al * al)), max = Math.sqrt(Math.max(0, R * R - off * off)); if (al > max) at.addScaledVector(d, Math.max(-0.17, max - al));      // (too far for this arm: it holds the gun further back)
+    armTo(B, "Left", at, yaw); closeHand(B, "Left", _t2.copy(d).addScaledVector(r, 0.5).addScaledVector(u, 0.22), _r1.copy(u).multiplyScalar(0.55).addScaledVector(r, -0.85), "under");
+  }
 }
 /* ==== GUNHAND END ==== */

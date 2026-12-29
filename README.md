@@ -79,6 +79,8 @@ npm start                   # http://localhost:8080/
 
 Also on foot: **C** switches on the body camera, **B** throws the drone (W flies it where you look, fire sets it off). **F** beside a ship at Meridian Port takes the helm. In a team, the team panel (👥) starts a deathmatch, everyone for themselves or blue against red.
 
+**F** at a lift takes you to any floor you choose, in about 940 buildings: offices, hotel rooms, flats, restaurants, shops, gyms and airport lounges (houses have stairs). **F** in a city shop or café, without a gun out, buys something.
+
 ## Project layout
 
 | Path | What it is |

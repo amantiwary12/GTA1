@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 const rd = f => readFileSync(new URL("./" + f, import.meta.url), "utf8").replace(/\r/g, ""), [, , inn, out] = process.argv, raw = readFileSync(inn, "utf8"), crlf = raw.includes("\r\n");
 let s = raw.replace(/\r/g, "");
 const pics = existsSync(new URL("./pics.json", import.meta.url)) ? rd("pics.json") : "{}";
-const ARMSB = rd("kit.js") + rd("designs.js"), PIC = `/* ==== GUNPICS START ==== */\nconst GUN_PICS = ${pics};                 // (side views of every look: tools/guns/view.mjs)\n/* ==== GUNPICS END ==== */\n`, POSE = "/* ==== GUNPOSE START ==== */\n" + rd("pose.js") + "/* ==== GUNPOSE END ==== */\n", HAND = rd("hand.js"), FXB = rd("fx.js");
+const ARMSB = rd("kit.js") + rd("designs.js").replace("/*QUAD*/\n", () => rd("drone.js")), PIC = `/* ==== GUNPICS START ==== */\nconst GUN_PICS = ${pics};                 // (side views of every look: tools/guns/view.mjs)\n/* ==== GUNPICS END ==== */\n`, POSE = "/* ==== GUNPOSE START ==== */\n" + rd("pose.js") + "/* ==== GUNPOSE END ==== */\n", HAND = rd("hand.js"), FXB = rd("fx.js");
 const once = (a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error(`anchor found ${n} times: ${a.slice(0, 110)}`); s = s.replace(a, () => b); };
 const span = (a, z, b, keep = true) => { const i = s.indexOf(a), j = s.indexOf(z, i + a.length); if (i < 0 || j < 0) throw new Error("no span " + a.slice(0, 80)); s = s.slice(0, i) + b + s.slice(keep ? j : j + z.length); };
 if (s.includes("/* ==== ARMS START ==== */")) for (const [n, b] of [["ARMS", ARMSB], ["GUNPICS", PIC], ["GUNPOSE", POSE], ["GUNHAND", HAND], ["GUNFX", FXB]]) span(`/* ==== ${n} START ==== */`, `/* ==== ${n} END ==== */\n`, b, false);
@@ -35,7 +35,7 @@ else {
   span("// a gun in your hand (one model per weapon", "function armTo(", ARMSB + PIC + HAND);
   span("function poseGun(dt) {", "\n/* ---- firing ---- */", POSE);
   once("Y = P.camYaw, pch = P.camPitch, cp", "Y = P.camYaw, pch = P.camPitch - WPN.kv, cp");
-  span("const GUN_M = {};", "function npcBody(", 'const carried = key => { const g = ARMS.make(key, key === "pistol" ? 2 : 0); g.scale.setScalar(1.06); g.visible = false; return g; };      // (the rifle and the pistol people carry)\n');
+  span("const GUN_M = {};", "function npcBody(", 'const carried = key => { const g = ARMS.make(key, key === "pistol" ? 2 : 0, true); g.scale.setScalar(1.06); g.visible = false; return g; };      // (the rifle and the pistol people carry)\n');
   span('  armTo(b.B, "Right", w(0), b.root.rotation.y);', "function poseHuman(", `  g.visible = true;
   _nG.set(at[1][0] - at[0][0], at[1][1] - at[0][1], at[1][2] - at[0][2]); if (key === "pistol" || aim) _nG.set(0, 0, 1);
   g.position.set(at[0][0] * k, at[0][1] * k + 0.035, at[0][2] * k).addScaledVector(_nG.normalize(), 0.08); g.quaternion.setFromUnitVectors(_nD.set(0, 0, 1), _nG);

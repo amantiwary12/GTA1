@@ -2,10 +2,12 @@
 import { readFileSync, writeFileSync } from "node:fs";
 const [, , inn, out] = process.argv, raw = readFileSync(inn, "utf8"), crlf = raw.includes("\r\n");
 let s = raw.replace(/\r/g, "");
-const file = n => readFileSync(new URL("./" + n, import.meta.url), "utf8").replace(/\r/g, "");
+const file = n => readFileSync(new URL("./" + n, import.meta.url), "utf8").replace(/\r/g, "").replace("/*FLOORS*/", () => file("floors.js"));
 const once = (a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error(`anchor found ${n} times: ${a.slice(0, 90)}`); s = s.replace(a, () => b); };
 const hook = (done, a, b) => { if (!s.includes(done)) once(a, b); };
 const block = (name, f, anchor, before) => { const A = `/* ==== ${name} START ====`, Z = `/* ==== ${name} END ==== */\n`, code = file(f), i = s.indexOf(A); if (i >= 0) { const a = s.lastIndexOf("\n", i) + 1; s = s.slice(0, a) + code + s.slice(s.indexOf(Z, i) + Z.length); } else once(anchor, before ? code + anchor : anchor + code); };
+// node install.mjs <in> <out> cities: only the CITIES block (the other blocks carry later installers' hooks: the port's level pad sits just before OUTER LAND)
+if (process.argv[4] === "cities") { const A = "/* ==== CITIES START ====", Z = "/* ==== CITIES END ==== */\n", i = s.indexOf(A), j = s.indexOf(Z); if (i < 0 || j < i) throw new Error("no CITIES block"); s = s.slice(0, i) + file("cities.js").slice(file("cities.js").indexOf(A) < 0 ? 0 : file("cities.js").indexOf(A)) + s.slice(j + Z.length); writeFileSync(out, crlf ? s.replace(/\n/g, "\r\n") : s); console.log("the cities installed into " + out); process.exit(); }
 // ---- 11.2 km across instead of 7.2: the sea moves out; what was scattered over the old land (CORE) stays where it was ----
 hook("CORE = 3600;", "const MAP_HALF = 3600;", "const MAP_HALF = 5600, CORE = 3600;              // (CORE: the land as it was before the outer country; what's scattered there by chance keeps its places)");
 hook("c0: 5350", "const SEA = { y: -6, bed: -55, c0: 3350, c1: 3500, water: 3305 };", "const SEA = { y: -6, bed: -55, c0: 5350, c1: 5500, water: 5305 };");

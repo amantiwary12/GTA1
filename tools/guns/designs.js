@@ -128,7 +128,7 @@
     slot(-1, 0.0141, 0.064, 0.075, 0.0165, 0.062); at(-0.016, 0.053, 0.075, 0, () => bx(0.0022, 0.013, 0.062, 0, 0, D), 0, 0.5); tube([[0, 0.0085], [0.013, 0.0085], [0.016, 0.007]], D, { y: 0.064, x: -0.015, z: 0.012, seg: 14 }); prof([[0.02, 0.054], [0.038, 0.054], [0.034, 0.074, 0.002], [0.026, 0.074, 0.002]], 0.004, D, { x: -0.0155 });
     part("act", () => { tube([[0, 0.0088], [0.058, 0.0088]], X.bare, { y: 0.0645, x: -0.0062, z: 0.046, seg: 16 }); prof([[-0.093, 0.08], [-0.078, 0.08], [-0.078, 0.0885], [-0.093, 0.0885]], 0.036, X.black); });
     grip(K, { y: 0.008, z: -0.026, h: 0.106, back: 0.038, w: 0.0142, d: 0.0225, grooves: 1.6 }); both(s => at(s * 0.0142, -0.042, -0.044, 0.34, () => bx(0.0022, 0.06, 0.024, 0, 0, X.stip, { r: 0.006 }))); guard(-0.004, 0.066, 0.006, 0.03, D, { w: 0.0105, t: 0.0028, sq: 0.008, tm: X.blued });
-    tube([[-0.2, 0.0145], [-0.09, 0.0145]], X.black, { y: 0.065, seg: 20 }); tube([[-0.096, 0.0185], [-0.084, 0.0185]], X.black, { y: 0.065, seg: 12 });
+    tube([[-0.2, 0.0145], [-0.09, 0.0145]], X.black, { y: 0.065, seg: 20 }); at(0, 0.065, 0, 0, () => ext(gear(0.0185, 12, 0.0018), -0.096, -0.086, X.black, { b: 0.0006, seg: 1 }));
   }
   const m4Stock = (K = X.poly) => {
     prof([[-0.15, 0.086, 0.006], [-0.298, 0.086, 0.006], [-0.31, 0.078, 0.004], [-0.31, -0.046, 0.005], [-0.292, -0.05, 0.006], [-0.244, 0.002, 0.012], [-0.19, 0.034, 0.012], [-0.15, 0.04, 0.006]], 0.033, K, { b: 0.0055, holes: [[[-0.215, 0.036, 0.005], [-0.292, 0.036, 0.004], [-0.292, -0.024, 0.005], [-0.246, 0.018, 0.012]]] }); both(s => { for (let i = 0; i < 6; i++) slot(s, 0.0165, 0.069, -0.17 - i * 0.021, 0.0075, 0.013, X.hole); bx(0.003, 0.007, 0.13, 0.0495, -0.226, K, { x: s * 0.0165 }); slot(s, 0.0165, 0.012, -0.3, 0.05, 0.004, X.hole); });
@@ -137,19 +137,19 @@
   const frontPost = (y, z, m = X.black) => { prof([[z - 0.026, y - 0.012], [z + 0.026, y - 0.012], [z + 0.026, y + 0.008, 0.003], [z + 0.012, y + 0.05, 0.003], [z + 0.012, y + 0.062, 0.002], [z - 0.006, y + 0.062, 0.002], [z - 0.026, y + 0.012, 0.003]], 0.013, m, { holes: [[[z - 0.013, y + 0.014, 0.002], [z + 0.016, y + 0.014, 0.002], [z + 0.007, y + 0.038, 0.002], [z - 0.001, y + 0.038, 0.002]]] }); both(s => bx(0.0028, 0.018, 0.012, y + 0.064, z + 0.003, m, { x: s * 0.0062 })); tube([[0, 0.0013], [0.012, 0.0013]], X.steel, { ax: "y", y: y + 0.058, z: z + 0.003, seg: 8 }); bx(0.012, 0.012, 0.014, y - 0.016, z - 0.012, m); };
   // a service carbine: railed fore-end, optic (or a carrying handle and round hand guards)
   function carbine(style = "rail") {
-    const y = 0.065, D = X.black; arLower();
+    const y = 0.065, D = X.black; let aim = null; arLower();
     if (style === "rail") {
       rail(0.0965, -0.078, 0.158); rail(0.0965, 0.17, 0.366);
       ext([[-0.023, y - 0.01, 0.003], [-0.012, y - 0.026, 0.003], [0.012, y - 0.026, 0.003], [0.023, y - 0.01, 0.003], [0.023, y + 0.01, 0.003], [0.012, y + 0.026, 0.003], [-0.012, y + 0.026, 0.003], [-0.023, y + 0.01, 0.003]], 0.17, 0.366, D, { b: 0.003 }); both(s => { at(0, y, 0, 0, () => rail(0.028, 0.18, 0.36), 0, s * Math.PI / 2); for (let i = 0; i < 6; i++) for (const q of [1, -1]) at(s * 0.0178, y + q * 0.0182, 0.195 + i * 0.03, 0, () => bx(0.0008, 0.0065, 0.018, 0, 0, X.hole, { r: 0.003, b: 0.0002, wear: 0 }), 0, s * q * 0.75); }); at(0, y, 0, 0, () => rail(0.031, 0.18, 0.36), 0, Math.PI);
-      redDot(0.0965, 0.06); tube([[-0.02, 0.012], [0.02, 0.012], [0.03, 0.0155], [0.052, 0.0155], [0.054, 0.013]], D, { y: 0.125, z: -0.045, seg: 20 }); tube([[0, 0.0105], [-0.0003, 0.0105]], X.lensA, { y: 0.125, z: -0.0655, seg: 18 }); bx(0.024, 0.016, 0.04, 0.105, -0.035, D);
+      aim = holo(0.0965, 0.045); folded(0.0965, -0.06); folded(0.0965, 0.35);
     } else {
       loft([{ z: 0.168, y, a: Math.PI / 2, w: 0.0225, h: 0.0235, p: 2 }, { z: 0.22, y, a: Math.PI / 2, w: 0.0245, h: 0.026, p: 2.3 }, { z: 0.34, y, a: Math.PI / 2, w: 0.0235, h: 0.0245, p: 2.3 }, { z: 0.362, y, a: Math.PI / 2, w: 0.021, h: 0.022, p: 2 }], X.poly); for (let i = 0; i < 13; i++) tube([[0.186 + i * 0.0125, 0.0258], [0.191 + i * 0.0125, 0.0258]], X.poly, { y, seg: 26 });
       prof([[-0.07, 0.09], [0.1, 0.09], [0.098, 0.1, 0.004], [0.08, 0.124, 0.008], [0.03, 0.136, 0.006], [-0.03, 0.138, 0.003], [-0.034, 0.15, 0.003], [-0.06, 0.15, 0.003], [-0.066, 0.136, 0.003]], 0.018, D, { b: 0.0025, holes: [[[-0.052, 0.098, 0.006], [0.07, 0.098, 0.006], [0.056, 0.114, 0.008], [-0.044, 0.124, 0.006]]] }); at(-0.01, 0.142, -0.046, 0, () => ext(gear(0.009, 14), -0.006, 0, X.blued, { b: 0.0005, seg: 1 }), Math.PI / 2);
     }
     tube([[0.155, 0.0225], [0.168, 0.0255], [0.171, 0.0255]], D, { y, seg: 24 }); for (let i = 0; i < 4; i++) tube([[0.156 + i * 0.0035, 0.024], [0.158 + i * 0.0035, 0.024]], X.blued, { y, seg: 24 });
-    tube([[0.36, 0.0088], [0.5, 0.0088], [0.502, 0.0078], [0.52, 0.0078]], X.blued, { y }); frontPost(y, 0.405); tube([[0.42, 0.0032], [0.16, 0.0032]].reverse(), X.steel, { y: 0.084, seg: 8 }); brake(y, 0.515, 0.0112);
+    tube([[0.36, 0.0088], [0.5, 0.0088], [0.502, 0.0078], [0.52, 0.0078]], X.blued, { y }); if (style === "rail") { bx(0.02, 0.026, 0.03, y + 0.006, 0.405, D, { r: 0.005 }); both(s => pin(s, 0.01, y + 0.004, 0.405)); } else frontPost(y, 0.405); tube([[0.42, 0.0032], [0.16, 0.0032]].reverse(), X.steel, { y: 0.084, seg: 8 }); brake(y, 0.515, 0.0112);
     mag(-0.012, 0.081, 0.142, 0.155, 0.0225, style === "rail" ? X.poly : X.park, { bend: 0.28, rib: style === "rail" ? 2 : 4, fr: style === "rail" ? 4 : 0, foot: X.black }); m4Stock();
-    return { muz: [y, 0.565], eject: [0.064, 0.075], throw: 0.045, left: [0, style === "rail" ? 0.036 : 0.041, 0.25, "under"] };
+    return { muz: [y, 0.565], eject: [0.064, 0.075], throw: 0.045, left: [0, style === "rail" ? 0.036 : 0.041, 0.25, "under"], aim };
   }
   // the old long-lived rifle: stamped receiver, curved steel magazine, laminated wood
   function kalash(W = X.ply) {
@@ -309,20 +309,22 @@
     rpg: [["Rocket launcher", rpg7], ["Green tube", tube84]],
     grenade: [["Frag", frag]],
   };
-  const BUILT = {};
-  function proto(key, i) {
-    const id = key + i; if (BUILT[id]) return BUILT[id];
-    parts = { body: { p: [], n: [], c: [], k: [] } }; out = parts.body; T = null;
-    const M = LOOKS[key][i][1](), G = {};
+  const BUILT = {}; let DOT = null;
+/*QUAD*/
+  function proto(key, i, lo = false) {
+    const id = key + i + (lo ? "-" : ""); if (BUILT[id]) return BUILT[id];
+    parts = { body: { p: [], n: [], c: [], k: [] } }; out = parts.body; T = null; fine = !lo;
+    const M = (LOOKS[key] ?? EXTRA[key])[i][1]() ?? {}, G = {};
     for (const [n, o] of Object.entries(parts)) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(o.n, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(o.c, 3)); g.setAttribute("aK", new THREE.Float32BufferAttribute(o.k, 4)); g.userData.shared = true; g.computeBoundingSphere(); G[n] = g; }
-    parts = out = null; return (BUILT[id] = { M, G });
+    parts = out = null; fine = true; const vol = lo ? null : volume(Object.entries(G).filter(([n]) => n !== "mag" && n !== "glass").map(e => e[1])); return (BUILT[id] = { M, G, mat: vol ? surface(vol) : mat });
   }
-  function make(key, i = 0) {
-    const { M, G } = proto(key, LOOKS[key][i] ? i : 0), g = new THREE.Group();
-    for (const [n, geo] of Object.entries(G)) { const m = new THREE.Mesh(geo, mat); m.name = n; m.castShadow = true; g.add(m); if (n !== "body") g.userData[n] = m; }
+  function make(key, i = 0, plain = false) {                            // (plain: without the glass, for the guns other people carry)
+    const { M, G, mat } = proto(key, LOOKS[key][i] ? i : 0, plain), g = new THREE.Group();
+    if (M.aim && !plain) { const d = new THREE.Mesh(DOT ??= new THREE.PlaneGeometry(0.0135, 0.0135), reticle()); d.name = "dot"; d.position.set(0, M.aim[0], M.aim[1]); d.renderOrder = 3; g.add(d); g.userData.dot = d; }
+    for (const [n, geo] of Object.entries(G)) { if (n === "glass" && plain) continue; const m = new THREE.Mesh(geo, n === "glass" ? glassMat : mat); m.name = n; m.castShadow = n !== "glass"; if (n === "glass") m.renderOrder = 2; g.add(m); if (n !== "body") g.userData[n] = m; }
     Object.assign(g.userData, { ...M, key, look: i, muz: v3(0, M.muz[0], M.muz[1]), tail: M.tail ? v3(0, ...M.tail) : null, eject: v3(-0.02, ...M.eject) }); return g;
   }
-  let day = -1; const light = k => { if (Math.abs(k - day) > 0.01) { day = k; mat.envMapIntensity = 0.1 + 0.9 * k; } };
-  return { make, proto, LOOKS, mat, light, X };
+  let day = -1; const light = k => { if (Math.abs(k - day) > 0.01) { day = k; sky = 0.1 + 0.9 * k; for (const m of mats) m.envMapIntensity = sky; glassMat.envMapIntensity = 1.2 * sky; } };
+  return { make, proto, drone, radio, LOOKS, mat, light, X };
 })();
 /* ==== ARMS END ==== */

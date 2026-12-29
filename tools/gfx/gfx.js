@@ -6,7 +6,7 @@ const GFX = {
   LEVELS: {
     ultralow: { name: "Ultra low", px: 0.6, aa: false, sh: 512, box: 55, every: 4, fog: 650, near: 0, dens: 0.4, grass: false, sky: 5, ppl: 8, pr: 32, pf: 180, cut: 0.03, wheel: 60, mirror: false, say: "for old laptops and phones" },
     low: { name: "Low", px: 0.8, aa: false, sh: 1024, box: 80, every: 3, fog: 900, near: 28, dens: 0.6, grass: false, sky: 7, ppl: 12, pr: 45, pf: 260, cut: 0.02, wheel: 90, mirror: false, say: "for laptops without a graphics card" },
-    medium: { name: "Medium", px: 1, aa: true, sh: 2048, box: 110, every: 2, fog: 1200, near: 50, dens: 0.85, grass: true, sky: 9, ppl: 18, pr: 60, pf: 360, cut: 0.013, wheel: 130, mirror: true, say: "a good balance" },
+    medium: { name: "Medium", px: 1.25, aa: true, sh: 2048, box: 110, every: 2, fog: 1200, near: 50, dens: 0.85, grass: true, sky: 9, ppl: 18, pr: 60, pf: 360, cut: 0.013, wheel: 130, mirror: true, say: "a good balance" },
     high: { name: "High", px: 1.5, aa: true, sh: 2048, box: 140, every: 1, fog: 1500, near: 85, dens: 1, grass: true, sky: 11, ppl: 24, pr: 75, pf: 480, cut: 0.009, wheel: 190, mirror: true, say: "for a computer with a graphics card" },
     ultra: { name: "Ultra high", px: 2, aa: true, sh: 4096, box: 150, every: 1, fog: 2100, near: 170, dens: 1, grass: true, sky: 16, ppl: 34, pr: 100, pf: 600, cut: 0.006, wheel: 320, mirror: true, say: "for a strong gaming computer" },
   }, ORDER: ["ultralow", "low", "medium", "high", "ultra"], pick: "auto", key: "high", c: null, fps: 0, n: 0, t0: 0, slow: 0, fast: 0, failed: 9, fr: 0,
@@ -24,7 +24,7 @@ const GFX = {
   set(pick, save = true) { GFX.pick = GFX.LEVELS[pick] ? pick : "auto"; GFX.failed = 9; if (save) try { localStorage.setItem("hilltop.gfx", GFX.pick); } catch {} GFX.use(GFX.pick === "auto" ? GFX.guess() : GFX.pick); },
   use(key) {
     const c = GFX.LEVELS[key]; GFX.key = key; GFX.c = c; GFX.slow = GFX.fast = 0; GFX.t0 = 0;
-    RES.max = Math.min((globalThis.devicePixelRatio || 1) * (c.px < 1 ? c.px : 1), c.px); RES.min = Math.min(0.6, RES.max); RES.cur = RES.max; RES.fps0 = 0; RES.stuck = 0; RES.cool = 6; if (RES.on) { renderer.setPixelRatio(RES.cur); resize(); }
+    RES.max = Math.min((globalThis.devicePixelRatio || 1) * (c.px < 1 ? c.px : 1), HANDHELD && c.px === 1.25 ? 1 : c.px); RES.min = HANDHELD || c.px < 1 ? Math.min(0.6, RES.max) : RES.max * 0.85; RES.cur = RES.max; RES.fps0 = 0; RES.stuck = 0; RES.cool = 6; if (RES.on) { renderer.setPixelRatio(RES.cur); resize(); }
     const s = sun.shadow; GFX.nb ??= s.normalBias; if (s.mapSize.x !== c.sh) { s.mapSize.set(c.sh, c.sh); s.map?.dispose(); s.map = null; } s.normalBias = c.sh < 2048 ? 0.12 * 1024 / c.sh : GFX.nb; Object.assign(s.camera, { left: -c.box, right: c.box, top: c.box, bottom: -c.box }); s.camera.updateProjectionMatrix(); renderer.shadowMap.needsUpdate = true;
     HUMANS.max = c.ppl; HUMANS.r = c.pr; HUMANS.farR = c.pf; if (SKY.u.uSteps) SKY.u.uSteps.value = c.sky; for (const m of scene.children) if (m.name === "grassNear") m.visible = c.grass;
     TREELOD.at = null; GFX.show();

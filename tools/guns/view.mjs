@@ -7,13 +7,13 @@ const html = `<!DOCTYPE html><meta charset="utf-8"><body style="margin:0"><scrip
 import * as THREE from "three";
 try {
 ${L.slice(i0, i1 + 1).join("\n")}
-${rd("kit.js")}${rd("designs.js")}
+${rd("kit.js")}${rd("designs.js").replace("/*QUAD*/", () => rd("drone.js"))}
 const PICS = ${PICS}, scene = new THREE.Scene(), W = 1280, defs = ${JSON.stringify(list.split("|"))}, C = ${cols}, R = Math.ceil(defs.length / C), cw = PICS ? 480 : Math.floor(W / C), ch = PICS ? 212 : Math.floor(cw * 0.56);
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: PICS }); r.setSize(PICS ? cw : W, PICS ? ch : ch * R); document.body.append(r.domElement); r.setScissorTest(!PICS);
 r.toneMapping = THREE.ACESFilmicToneMapping; r.debug.onShaderError = (gl, p, v, f) => { window.DONE = "ERROR shader " + gl.getShaderInfoLog(f) + gl.getShaderInfoLog(v); };
 const sun = new THREE.DirectionalLight(0xfff4e6, 2.2); sun.position.set(4, 9, 3); scene.add(sun, new THREE.HemisphereLight(0xcfe4ff, 0x6b6a55, 1)); if (!PICS) scene.background = new THREE.Color(0xc4c9cd); const log = [], pics = {};
 const shoot = (key, i, a, e, x, y) => {
-  const t0 = performance.now(), g = ARMS.make(key, i), ms = performance.now() - t0; let tri = 0; g.traverse(o => { if (o.isMesh) tri += o.geometry.attributes.position.count / 3; }); scene.add(g); if (PICS) sun.position.set(a > 0 ? 5 : -5, 8, 4);
+  const t0 = performance.now(), g = key === "drone" ? ARMS.drone() : key === "radio" ? ARMS.radio() : ARMS.make(key, i), ms = performance.now() - t0; let tri = 0; g.traverse(o => { if (o.isMesh) tri += o.geometry.attributes.position.count / 3; }); scene.add(g); if (PICS) sun.position.set(a > 0 ? 5 : -5, 8, 4);
   const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), q = Math.max(Math.abs(Math.sin(a)) * s.z + Math.abs(Math.cos(a)) * s.x, s.y * cw / ch) * (PICS ? 1.04 : 1.12) / ${zoom}, cam = PICS ? new THREE.OrthographicCamera(-q / 2, q / 2, q / 2 * ch / cw, -q / 2 * ch / cw, 0.01, 20) : new THREE.PerspectiveCamera(20, cw / ch, 0.02, 30), D = PICS ? 4 : q / 2 / Math.tan(Math.PI / 18) / (cw / ch);
   cam.position.set(c.x + Math.sin(a) * Math.cos(e) * D, c.y + Math.sin(e) * D, c.z + Math.cos(a) * Math.cos(e) * D); cam.lookAt(c); r.setViewport(x, y, cw, ch); if (!PICS) r.setScissor(x, y, cw, ch); r.render(scene, cam); scene.remove(g); log.push(key + i + " tris " + Math.round(tri) + " " + Math.round(ms) + " ms length " + s.z.toFixed(2));
 };

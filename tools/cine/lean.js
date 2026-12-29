@@ -96,7 +96,15 @@ LEAN.first = function (o) {
   const t = new THREE.Mesh(o.geometry, D[m.side === THREE.FrontSide ? 0 : 1]); t.renderOrder = -50; t.name = "first"; t.frustumCulled = o.frustumCulled; t.matrixAutoUpdate = t.matrixWorldAutoUpdate = false; o.updateMatrixWorld(true); t.matrixWorld.copy(o.matrixWorld); o.add(t);
 };
 const _lnM = new THREE.Matrix4(), _lnW = new THREE.Color(1, 1, 1);
+// the leaves too: a wood is twenty layers of them, and each was lit before the next hid it
+LEAN.leaves = function () {
+  for (const K of TREELOD.kinds) if (K.leafy) {
+    const D = new THREE.MeshBasicMaterial({ map: K.mat.map, alphaTest: K.mat.alphaTest, side: THREE.DoubleSide, colorWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
+    D.onBeforeCompile = K.mat.onBeforeCompile; D.customProgramCacheKey = () => "leafFirst" + K.mat.customProgramCacheKey();      // (it sways the same way)
+    for (const im of [K.near, K.far]) { const f = new THREE.InstancedMesh(im.geometry, D, 1); f.instanceMatrix = im.instanceMatrix; Object.defineProperty(f, "count", { get: () => im.count, set() {} }); f.renderOrder = -50; f.name = "first"; f.frustumCulled = false; f.raycast = () => {}; im.add(f); } }
+};
 LEAN.start = function () {
+  if (TREELOD.on) this.leaves();
   this.ground(); if (!globalThis.process?.versions?.node || globalThis.__lazy) this.stones(); for (const r of LEANRIG.list) this.rig(r); LEANRIG.on = true; for (const h of new Set([...villageHomes.map(h => h.g), ...buildings.map(b => b.group)])) this.fuse(h); for (const v of drivables) this.kit(v);
   { const w = new THREE.InstancedMesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), this.carMat(), 1), g = w.geometry, n = g.attributes.position.count; g.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute("aGlow", new THREE.Float32BufferAttribute(new Float32Array(n), 1)); g.setAttribute("aOn", new THREE.InstancedBufferAttribute(new Float32Array(1), 1)); w.setMatrixAt(0, new THREE.Matrix4().setPosition(0, -900, 0)); w.frustumCulled = false; w.castShadow = true; scene.add(w); }      // (so that the far cars' shader is ready before the first one is seen)
   for (const m of WORLD.cull) { if (m.name === "worldHouses") this.first(m); if (m.isInstancedMesh || !m.matrixAutoUpdate) continue; m.updateMatrixWorld(true); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; } this.tick = 0; this.on = CALM.on = true; this.calm = CALM;                // (what never moves isn't looked at every frame)
