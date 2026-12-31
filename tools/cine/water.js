@@ -19,24 +19,37 @@ AQUA.dress = function (mat, o = {}) {
   if (AQUA.mats.has(mat)) return mat; AQUA.mats.add(mat); const old = mat.onBeforeCompile, key = mat.customProgramCacheKey, { flow = false, ripple = 0.3, size = 1, foam = 1, mirror = 1 } = o; mat.normalMap = null;
   mat.onBeforeCompile = function (sh, r) {
     old?.call(mat, sh, r); Object.assign(sh.uniforms, AQUA.u);
-    sh.vertexShader = `varying vec3 vAq;\n${flow ? "attribute vec4 aFlow; varying vec4 vAqF;\n" : ""}` + sh.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>\n  vAq = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;${flow ? " vAqF = aFlow;" : ""}`);
-    sh.fragmentShader = `varying vec3 vAq;\n${flow ? "varying vec4 vAqF;\n" : ""}uniform float uAqT; uniform sampler2D tAq, tAqR; uniform mat4 uAqM; uniform vec3 uAqR, uAqH, uAqZ;\n` + sh.fragmentShader
+    sh.vertexShader = `varying vec3 vAq;\n${flow ? "attribute vec4 aFlow; attribute vec3 aRun; varying vec4 vAqF; varying vec3 vAqG;\nuniform float uAqT;\n" : ""}` + (flow ? sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+  if ( aRun.z > 0.5 ) { float aqV = length( aFlow.xy ), aqA = ( 0.012 + 0.022 * aqV ) * smoothstep( 0.1, 1.4, aFlow.w );      // (long low waves running down with the current, and ones that stand where it falls)
+    transformed.y += aqA * ( sin( aRun.y * 0.42 - uAqT * 1.25 ) + 0.7 * sin( aRun.y * 0.29 + aRun.x * 0.33 - uAqT * 0.95 ) + 0.6 * sin( aRun.y * 0.33 - aRun.x * 0.41 - uAqT * 1.1 ) ) + aFlow.z * 0.16 * sin( aRun.y * 0.72 + 0.8 * sin( aRun.x * 0.5 ) ) * smoothstep( 0.3, 2.0, aFlow.w ); }`) : sh.vertexShader).replace("#include <project_vertex>", `#include <project_vertex>\n  vAq = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;${flow ? " vAqF = aFlow; vAqG = aRun;" : ""}`);
+    sh.fragmentShader = `varying vec3 vAq;\n${flow ? "varying vec4 vAqF; varying vec3 vAqG;\n" : ""}uniform float uAqT; uniform sampler2D tAq, tAqR; uniform mat4 uAqM; uniform vec3 uAqR, uAqH, uAqZ;\n` + sh.fragmentShader
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-  vec3 aqN; float aqFoam = 0.0;
+  vec3 aqN; float aqFoam = 0.0, aqEdge = 1.0;
   { vec2 u = vAq.xz * ${(0.16 / size).toFixed(4)}; vec4 a, b;
     ${flow ? `vec2 fl = vAqF.xy * ${(0.16 / size).toFixed(4)}; float p0 = fract( uAqT * 0.42 ), p1 = fract( uAqT * 0.42 + 0.5 ), w = abs( p0 * 2.0 - 1.0 ), rush = clamp( length( vAqF.xy ) * 0.32, 0.25, 1.6 );
     a = mix( texture2D( tAq, u - fl * p0 * 2.4 ), texture2D( tAq, u + 0.41 - fl * p1 * 2.4 ), w ); b = mix( texture2D( tAq, u * 2.7 + 0.2 - fl * 2.7 * p0 * 2.4 ), texture2D( tAq, u * 2.7 + 0.7 - fl * 2.7 * p1 * 2.4 ), w );
-    float fo = clamp( vAqF.z + ( 1.0 - smoothstep( 0.0, 0.5, vAqF.w ) ) * 0.35, 0.0, 1.0 ) * ${foam.toFixed(2)}; aqFoam = smoothstep( 1.06 - fo, 1.34 - fo * 0.9, a.a * 0.62 + b.a * 0.4 ) * smoothstep( 0.02, 0.12, fo );
+    float aqV = length( vAqF.xy ), gust = 1.0; if ( vAqG.z > 0.5 ) {      // (a river: ripples drawn out along the current and carried by it)
+      vec2 D = vAqF.xy / max( aqV, 0.001 ), Rt = vec2( - D.y, D.x ), U = vec2( vAqG.x * 0.20, vAqG.y * 0.085 ), U2 = vec2( vAqG.x * 0.47, vAqG.y * 0.27 ); vec2 s1 = vec2( 0.0, aqV * 0.085 * 2.38 ), s2 = vec2( 0.0, aqV * 0.27 * 2.38 );
+      a = mix( texture2D( tAq, U - s1 * p0 ), texture2D( tAq, U + 0.41 - s1 * p1 ), w ); b = mix( texture2D( tAq, U2 + 0.2 - s2 * p0 ), texture2D( tAq, U2 + 0.7 - s2 * p1 ), w );
+      a.xy = 0.5 + ( a.x - 0.5 ) * Rt + ( a.y - 0.5 ) * 0.6 * D; b.xy = 0.5 + ( b.x - 0.5 ) * Rt + ( b.y - 0.5 ) * 0.8 * D; }
+    if ( vAqG.z > 0.2 ) { gust = mix( 0.45, 1.55, smoothstep( 0.35, 0.65, texture2D( tAq, vAq.xz * 0.0085 + uAqT * vec2( 0.004, 0.0027 ) ).b ) ); aqEdge = smoothstep( -0.02, 0.1, vAqF.w ); }      // (a breeze in patches: no pattern to see from afar)
+    float fo = clamp( vAqF.z + ( 1.0 - smoothstep( 0.0, 0.5, vAqF.w ) ) * ( vAqG.z > 0.2 ? 0.1 + 0.1 * min( aqV * 4.0, 1.0 ) : 0.35 ), 0.0, 1.0 ) * ${foam.toFixed(2)}; aqFoam = smoothstep( 1.06 - fo, 1.34 - fo * 0.9, a.a * 0.62 + b.a * 0.4 ) * smoothstep( 0.02, 0.12, fo );
+    if ( vAqG.z > 0.5 ) {      // (strings of bubbles, drawn out by the current)
+      vec2 q = vec2( vAqG.x * 0.33, vAqG.y * 0.03 ), t1 = vec2( 0.0, aqV * 0.03 * 2.38 ); float st = mix( texture2D( tAq, q - t1 * p0 ).a, texture2D( tAq, q + 0.37 - t1 * p1 ).a, w ), k = smoothstep( 0.4, 2.2, aqV ) * smoothstep( 0.5, 1.6, vAqF.w );
+      aqFoam = max( aqFoam, smoothstep( 0.80, 0.97, st ) * ( 0.25 + 0.75 * b.a ) * k * 0.55 * ( 1.0 - smoothstep( 60.0, 220.0, length( vViewPosition ) ) ) ); }
     if ( aqFoam > 0.004 ) { float D = length( vViewPosition ), lo = clamp( log2( D * 0.55 + 0.3 ), 0.0, 6.0 ); vec2 v = u * 7.3 + 0.13, v2 = u * 17.9 + 0.57;      // (near you it's lace: bubbles in rows, thin at the edges)
       float l = mix( textureLod( tAq, v - fl * 7.3 * p0 * 2.4, lo ).a, textureLod( tAq, v + 0.31 - fl * 7.3 * p1 * 2.4, lo ).a, w ) * 0.62 + mix( textureLod( tAq, v2 - fl * 17.9 * p0 * 2.4, lo ).a, textureLod( tAq, v2 + 0.31 - fl * 17.9 * p1 * 2.4, lo ).a, w ) * 0.38;
-      aqFoam *= mix( smoothstep( 0.62 - 0.42 * aqFoam, 0.98 - 0.3 * aqFoam, l ) * 0.92, 0.8, smoothstep( 14.0, 70.0, D ) ); } float rp = ${ripple.toFixed(3)} * rush;`
+      aqFoam *= mix( smoothstep( 0.62 - 0.42 * aqFoam, 0.98 - 0.3 * aqFoam, l ) * 0.92, 0.8, smoothstep( 14.0, 70.0, D ) ); } float rp = ${ripple.toFixed(3)} * rush * gust;`
     : `a = texture2D( tAq, u + vec2( uAqT * 0.021, uAqT * 0.013 ) ); b = texture2D( tAq, u * 2.63 - vec2( uAqT * 0.034, - uAqT * 0.026 ) ); float rp = ${ripple.toFixed(3)};`}
     float far = smoothstep( 12.0, 260.0, length( vViewPosition ) ); vec2 g = ( ( a.xy - 0.5 ) * 1.2 + ( b.xy - 0.5 ) * 0.8 ) * rp * ( 1.0 - far * 0.72 );
     aqN = normalize( inverseTransformDirection( normal, viewMatrix ) + vec3( g.x, 0.0, g.y ) ); normal = normalize( ( viewMatrix * vec4( aqN, 0.0 ) ).xyz );
-    ${flow ? "diffuseColor.rgb *= mix( 1.35, 0.8, smoothstep( 0.1, 3.0, vAqF.w ) );" : ""} diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.86, 0.92, 0.93 ), aqFoam ); diffuseColor.a = mix( diffuseColor.a, 1.0, aqFoam ); }`)
+    ${flow ? `if ( vAqG.z > 0.2 ) { float d = max( vAqF.w, 0.0 ), k = 1.0 - exp( - d * 0.6 );      // (light dies out in it with the depth: the bed shows at the shore, green further in, dark in the middle)
+      diffuseColor.rgb = mix( vec3( 0.15, 0.17, 0.10 ), vec3( 0.022, 0.066, 0.062 ), k ); diffuseColor.a = ( 1.0 - exp( - d * 1.25 ) ) * 0.97;
+      float lap = 0.09 + 0.05 * sin( uAqT * 0.9 + vAqG.y * 0.5 ) + 0.05 * ( a.b - 0.5 ); aqFoam = max( aqFoam, ( 1.0 - smoothstep( 0.0, 0.05, abs( d - lap ) ) ) * 0.4 * b.a ); }      // (and a thin line that laps at the bank)
+    else diffuseColor.rgb *= mix( 1.35, 0.8, smoothstep( 0.1, 3.0, vAqF.w ) );` : ""} diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.86, 0.92, 0.93 ), aqFoam ); diffuseColor.a = mix( diffuseColor.a, 1.0, aqFoam ) * aqEdge; }`)
       .replace("#include <fog_fragment>", `{ vec3 V = normalize( cameraPosition - vAq ), R = reflect( - V, normalize( vec3( aqN.x * 0.6, aqN.y, aqN.z * 0.6 ) ) ), m = mix( uAqH, uAqZ, pow( clamp( R.y, 0.0, 1.0 ), 0.55 ) ); float F = 0.035 + 0.965 * pow( 1.0 - clamp( dot( aqN, V ), 0.0, 1.0 ), 5.0 );
     float k = uAqR.x * ( 1.0 - smoothstep( 0.35 * uAqR.z, uAqR.z, abs( vAq.y - uAqR.y ) ) ); if ( k > 0.0 ) { vec4 p = uAqM * vec4( vAq, 1.0 ); vec2 u = p.xy / p.w + aqN.xz * vec2( 0.09, 0.16 ); m = mix( m, texture2D( tAqR, clamp( u, 0.002, 0.998 ) ).rgb, k ); }
-    F *= ( 1.0 - aqFoam * 0.85 ) * ${mirror.toFixed(2)}; gl_FragColor.rgb = mix( gl_FragColor.rgb, m, F ); gl_FragColor.a = max( gl_FragColor.a, F ); }
+    F *= ( 1.0 - aqFoam * 0.85 ) * ${mirror.toFixed(2)}; gl_FragColor.rgb = mix( gl_FragColor.rgb, m, F ); gl_FragColor.a = max( gl_FragColor.a, F * aqEdge ); }
 #include <fog_fragment>`);
   };
   mat.customProgramCacheKey = () => "aqua" + [flow, ripple, size, foam, mirror] + (old?.toString().length ?? 0); mat.needsUpdate = true; return mat;
@@ -44,7 +57,7 @@ AQUA.dress = function (mat, o = {}) {
 // a mirror line for the water at height y: far(x, z) = how far that spot is from it (below 0: on it), y a number or a function
 AQUA.add = (y, far, reach = 160, tol = 0.8) => { const b = { y: typeof y === "number" ? () => y : y, far, reach, tol }; AQUA.bodies.push(b); return b; };
 AQUA.start = function () {
-  const A = AQUA; for (const [m, o] of [[RV.mat, { flow: true, ripple: 0.34 }], [waterMat, { ripple: 0.16, size: 1.2 }], [VM.water, { ripple: 0.12, size: 0.5 }], [TM.water, { ripple: 0.16, size: 0.45 }], [PARL.water, { ripple: 0.12, size: 0.5 }]]) if (m) A.dress(m, o);
+  const A = AQUA; RV.mat.metalness = 0; RV.mat.roughness = 0.1; FLOW.make(); for (const [m, o] of [[RV.mat, { flow: true, ripple: 0.62 }], [waterMat, { ripple: 0.16, size: 1.2 }], [VM.water, { ripple: 0.12, size: 0.5 }], [TM.water, { ripple: 0.16, size: 0.45 }], [PARL.water, { ripple: 0.12, size: 0.5 }]]) if (m) A.dress(m, o);
   // the river's current: along the ribbon, quickest in the middle, foam at the banks and where it falls
   scene.traverse(o => { if (!o.isMesh || !o.material) return; const m = o.material; if (o.name === "ocean") A.dress(m, { ripple: 0.3, size: 1.7 }); else if (m.userData?.water) A.dress(m, { ripple: 0.16, size: 0.6 }); if (A.mats.has(m)) { A.meshes.push(o); if (m === RV.mat && !o.geometry.attributes.aFlow) A.flowOf(o); } });
   A.add(LAKE.water, (x, z) => Math.hypot(x - LAKE.x, z - LAKE.z) - LAKE.r + 14); A.add(RIVER.lake.y + 0.02, (x, z) => Math.hypot(x - RIVER.lake.x, z - RIVER.lake.z) - RIVER.lake.r + 6); A.add(SEA.y, (x, z) => SEA.water - edgeD(x, z), 220);

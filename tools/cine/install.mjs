@@ -40,6 +40,10 @@ function calmPass(p) {
 // (whatever moves is noticed here, also when some other code works its matrix out before calmPass comes by, as with a gun in a hand or a car that was sent for: calmPass alone missed those, and LEAN.hide left them out of the picture)
 hook("q.calm = 0; q.calmS = undefined;", "    this.matrix.compose(p, q, s);\n    this.matrixWorldNeedsUpdate = true;\n", "    this.matrix.compose(p, q, s);\n    this.matrixWorldNeedsUpdate = true;\n    for (let q = this; q !== null; q = q.parent) if (q.calm > 0) { q.calm = 0; q.calmS = undefined; }\n");
 hook("force = true; CALM.moved++;", "    o.matrixWorldNeedsUpdate = false; force = true;\n", "    o.matrixWorldNeedsUpdate = false; force = true; CALM.moved++;\n");
+// (a group of more than 40 parts, such as a bus: each part has a record of its own of where it stood still, and they all move with the group. Without this
+// a bus lost its body and its cab 170 m from where it was parked: only the wheel, the dials and the mirrors were left in the view from the driver's seat)
+hook("calmDown(this);", "    for (let q = this; q !== null; q = q.parent) if (q.calm > 0) { q.calm = 0; q.calmS = undefined; }\n", "    for (let q = this; q !== null; q = q.parent) if (q.calm > 0) { q.calm = 0; q.calmS = undefined; }\n    if (this.children.length > 40) calmDown(this);\n");
+hook("calmDown = o =>", "  const O = THREE.Object3D.prototype;\n  O.updateMatrix = function () {\n", "  const O = THREE.Object3D.prototype, calmDown = o => { for (const c of o.children) { if (c.calm > 0) { c.calm = 0; c.calmS = undefined; } if (c.children.length > 40) calmDown(c); } };\n  O.updateMatrix = function () {\n");
 // ---- animals: one mesh each (LEAN.rig) ----
 hook("const LEANRIG = ", "function packRig(r) {\n", "const LEANRIG = { list: [], on: false };                                // (fused by LEAN.rig, the ones made before it exists at the start-up)\nfunction packRig(r) {\n");
 hook("else LEANRIG.list.push(r);", "  for (const o of new Set(parts)) mergeStatic(o);\n  return r;\n}", "  for (const o of new Set(parts)) mergeStatic(o);\n  if (LEANRIG.on) LEAN.rig(r); else LEANRIG.list.push(r);\n  return r;\n}");

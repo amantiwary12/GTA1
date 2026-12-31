@@ -32,7 +32,7 @@ const TOUCH = { on: false, el: null, stick: null, look: null, x: 0, y: 0, k: 0, 
     if (foot) set("pad-run", k > 0.93); if (jet) { set("pad-jump", on && y > 0.4); set("pad-run", on && y < -0.4); } },
   mine: new Set(),
   turn(dx, dy) { const g = GUNS[WPN.cur], iy = KEYS.invY ? -1 : 1;
-    if (inCockpit()) { P.lookYaw = Math.max(-2.4, Math.min(2.4, P.lookYaw - dx * 0.005 * KEYS.sens)); P.lookPitch = Math.max(-0.9, Math.min(0.7, P.lookPitch - dy * 0.005 * KEYS.sens * iy)); }
+    if (inCockpit()) { const m = P.vehicle ? 1.85 : 2.4; P.lookYaw = Math.max(-m, Math.min(m, P.lookYaw - dx * 0.005 * KEYS.sens)); P.lookPitch = Math.max(-0.9, Math.min(0.7, P.lookPitch - dy * 0.005 * KEYS.sens * iy)); }
     else { const k = 0.0052 * KEYS.sens * (WPN.aimK > 0.5 ? (g.scope ? 0.2 : 0.55) : 1); P.camYaw -= dx * k; P.camPitch = Math.max(armedView() ? -1.1 : -0.3, Math.min(1.15, P.camPitch + dy * k * iy)); }
     P.dragAt = clock.elapsedTime; },
   mark() { TOUCH.el?.querySelector?.('[data-b="aim"]')?.classList.toggle("on", WPN.aim); },

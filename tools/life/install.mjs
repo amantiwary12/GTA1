@@ -10,7 +10,7 @@ hook("LIFE.step(f, dt, onFoot)", "    if (DAILY.step(f, dt, onFoot)) continue;",
 hook("LIFE.interaction(p)", "  const loot = lootInteraction(p); if (loot) return loot;\n", "  const loot = lootInteraction(p); if (loot) return loot;\n  const office = LIFE.interaction(p); if (office) return office;\n");
 hook("LIFE.update(dt)", "  updateWeapons(dt, time);\n", "  updateWeapons(dt, time); LIFE.update(dt);\n");
 hook("  LIFE.reset();\n", "\nfunction resetWorld() {\n", "\nfunction resetWorld() {\n  LIFE.reset();\n");
-hook("window.__game = { LIFE, TRAFFIC,", "window.__game = { ", "window.__game = { LIFE, TRAFFIC, CITIES, WANT, PL, WPN, ");
+hook("LIFE, TRAFFIC, CITIES, WANT, PL, WPN, ", "window.__game = { ", "window.__game = { LIFE, TRAFFIC, CITIES, WANT, PL, WPN, ");
 // ---- the buses ----
 block("BUSES", "bus.js", "const parked = [\n", true);
 hook("if (v.seatAt) return v.seatAt[i]", "\nfunction seatOffset(v, i) {", "\nfunction seatOffset(v, i) { if (v.seatAt) return v.seatAt[i] ?? v.seatAt[1];\n ");
@@ -33,6 +33,6 @@ hook("VOICE.witness()", "\nfunction crime(min, why, add = 0) {\n", "\nfunction c
 hook("if (!VOICE.spoken) feed(`⚠️ ${site.name}", "WANT.warn = 0; feed(`⚠️ ${site.name}", "WANT.warn = 0; if (!VOICE.spoken) feed(`⚠️ ${site.name}");
 hook("if (!VOICE.spoken) feed(`🪖 Soldiers", "WANT.warn = 1; feed(`🪖 Soldiers", "WANT.warn = 1; if (!VOICE.spoken) feed(`🪖 Soldiers");
 hook("WANT.baseT > 0 && left > 0 && !VOICE.spoken)", "WANT.baseT > 0 && left > 0) {", "WANT.baseT > 0 && left > 0 && !VOICE.spoken) {");
-hook("{ BUS, LIFE,", "window.__game = { LIFE, ", "window.__game = { BUS, LIFE, ");
+hook("BUS, LIFE,", "window.__game = { LIFE, ", "window.__game = { BUS, LIFE, ");
 hook("LIFE, VOICE, ", "window.__game = { BUS, LIFE, ", "window.__game = { BUS, LIFE, VOICE, ");
 writeFileSync(out, crlf ? s.replace(/\n/g, "\r\n") : s); console.log("the cities' life installed into", out);

@@ -101,13 +101,17 @@ function addHistory(team, entry) {
 }
 function sys(team, text) { const e = { sys: true, text, ts: Date.now() }; addHistory(team, e); toTeam(team, { t: "sys", text, ts: e.ts }); }
 function touchTeam(team) {
-  if (DB.ok) saveSoon(team, () => DB.teams.updateOne({ _id: team.code }, { $set: { last: new Date(), names: [...team.members.values()].map(m => m.name), game: JSON.stringify({ G: team.G, dead: [...team.dead], multi: team.multi }) }, $setOnInsert: { created: new Date() } }, { upsert: true }));
+  if (DB.ok) saveSoon(team, () => DB.teams.updateOne({ _id: team.code }, { $set: { last: new Date(), names: [...team.members.values()].map(m => m.name), game: JSON.stringify({ G: team.G, dead: [...team.dead], multi: team.multi, clock: team.clock }) }, $setOnInsert: { created: new Date() } }, { upsert: true }));
 }
 /* ---- the team's game: one hunt for everybody. Going down is for good once two players have been in it (team.dead: their
    browsers' ids, so leaving and joining again doesn't bring anybody back); when nobody is left standing the game is over ---- */
 /* ---- the friendly deathmatch: everybody against everybody, for `min` minutes or until somebody has `goal` kills. You get up
    again after going down. Every 3 to 4 minutes everybody sees where everybody is, for 5 seconds. team.M is the match ---- */
 const REVEAL = (process.env.REVEAL_MS ?? "180000,240000").split(",").map(Number), nextReveal = () => REVEAL[0] + Math.random() * (REVEAL[1] - REVEAL[0]);
+/* ---- one clock for the team. A day lasts DAY_MS (the page's DAY_LENGTH); the hour is (now + clock) in it, so nothing has to tick here:
+   team.clock is only how far the team is shifted. It starts at the hour its first player had, and anybody may skip time for everybody ---- */
+const DAY_MS = 720000, dayMod = v => ((Math.round(v) % DAY_MS) + DAY_MS) % DAY_MS;
+const clockAt = hour => dayMod((num(hour, 9, 0, 24) / 24) * DAY_MS - Date.now());
 const online = team => [...team.members.values()].filter(m => m.ws);
 function matchState(team, ev) { const M = team.M, now = Date.now(); return { t: "dm", on: !!M && !M.over, n: M?.n ?? 0, seed: M?.seed ?? 0, spot: M?.spot ?? {}, k: M?.k ?? {}, d: M?.d ?? {}, tm: M?.tm ?? null, goal: M?.goal ?? 0, left: M ? Math.max(0, M.until - now) : 0, rev: M ? Math.max(0, M.revAt - now) : 0, ev }; }
 const sideOf = (M, id) => M.tm?.[id], sideKills = (M, s) => Object.keys(M.tm).reduce((a, id) => a + (M.tm[id] === s ? M.k[id] ?? 0 : 0), 0);
@@ -143,7 +147,7 @@ function closeTeam(team) {                                     // everybody has 
   if (DB.ok) { saveSoon(team, () => DB.msgs.deleteMany({ code: team.code })); saveSoon(team, () => DB.teams.deleteOne({ _id: team.code })); }
   log(`${team.code}: everybody left, the team and its messages are deleted.`);
 }
-const blankTeam = code => ({ code, members: new Map(), history: [], emptyAt: Date.now(), G: huntNew(HUNT), dead: new Set(), multi: false, quiet: false });
+const blankTeam = code => ({ code, members: new Map(), history: [], emptyAt: Date.now(), G: huntNew(HUNT), dead: new Set(), multi: false, quiet: false, clock: clockAt(9) });
 async function openTeam(code) {                                // a team that's live here, or one saved earlier
   let team = teams.get(code);
   if (team) return team;
@@ -151,7 +155,7 @@ async function openTeam(code) {                                // a team that's 
   if (!saved) return null;
   if (teams.get(code)) return teams.get(code);                 // (made meanwhile)
   team = blankTeam(code);
-  try { const g = JSON.parse(saved.game ?? "null"); if (g?.G?.order?.length === HUNT.length) { team.G = g.G; team.dead = new Set(g.dead); team.multi = !!g.multi; team.quiet = g.G.status === "over"; } } catch {}
+  try { const g = JSON.parse(saved.game ?? "null"); if (Number.isFinite(g?.clock)) team.clock = dayMod(g.clock); if (g?.G?.order?.length === HUNT.length) { team.G = g.G; team.dead = new Set(g.dead); team.multi = !!g.multi; team.quiet = g.G.status === "over"; } } catch {}
   team.history = (await dbHistory(code)) ?? [];
   if (teams.get(code)) return teams.get(code);
   teams.set(code, team);
@@ -185,7 +189,7 @@ function seat(ws, team, msg, again) {                          // put this conne
   if (!m.pid && !team.dead.has(pid) && [...team.members.values()].some(x => x !== m && x.pid === pid)) pid = m.id;   // (two windows of one browser are two players: one going down must not take the other along)
   Object.assign(m, { ws, pid, name: cleanName(msg.name), char: cleanKey(msg.char), world: String(msg.world ?? "").slice(0, 40) });
   ws.team = team; ws.member = m; team.emptyAt = 0;
-  send(ws, { t: "welcome", proto: PROTO, id: m.id, token: m.token, code: team.code, max: CFG.teamMax, ff: CFG.ff,
+  send(ws, { t: "welcome", proto: PROTO, id: m.id, token: m.token, code: team.code, max: CFG.teamMax, ff: CFG.ff, now: Date.now(), clock: team.clock,
     members: [...team.members.values()].map(memberInfo), history: team.history.slice(-50) });
   toTeam(team, { t: again ? "on" : "join", m: memberInfo(m) }, m.id);
   if (team.members.size > 1) team.multi = true;
@@ -282,7 +286,7 @@ async function onMessage(ws, raw) {
         if (msg.t === "create") {
           const t = await newTeam();
           if (!t) return send(ws, { t: "err", code: "busy", msg: "Couldn't make a team code. Try again." });
-          return seat(ws, t, msg);
+          t.clock = clockAt(msg.hour); return seat(ws, t, msg);
         }
         const code = cleanCode(msg.code);
         if (code.length !== 6) return send(ws, { t: "err", code: "nocode", msg: "A team code has 6 letters and numbers." });
@@ -293,7 +297,7 @@ async function onMessage(ws, raw) {
       } finally { ws.busy = false; }
     }
     case "leave": if (team) { leave(ws, true); send(ws, { t: "bye" }); } return;
-    case "ping": return send(ws, { t: "pong", c: msg.c });
+    case "ping": return send(ws, { t: "pong", c: msg.c, now: Date.now() });
   }
   if (!team || !me) return;
   switch (msg.t) {
@@ -327,6 +331,11 @@ async function onMessage(ws, raw) {
       if (msg.on) { if (!matchOn(team)) matchStart(team, me, Math.round(num(msg.min, 15, 5, 60)), Math.round(num(msg.goal, 15, 1, 50)), msg.teams === true); }
       else if (matchOn(team)) matchEnd(team, "stopped");
       return;
+    }
+    case "clock": {                                            // somebody waits or sleeps: later for the whole team
+      const add = num(msg.add, 0, 0, 12); if (!add || !take(ws.chat)) return;
+      team.clock = dayMod(team.clock + add / 24 * DAY_MS); touchTeam(team);
+      return toTeam(team, { t: "clock", c: team.clock, now: Date.now(), by: me.id });
     }
     case "ko": return goDown(team, me, msg.by);                // you went down (by a teammate, or otherwise)
     case "part": {                                             // somebody did (part of) a clue
@@ -429,7 +438,7 @@ wss.on("connection", (ws, req) => {
   ws.on("message", (data, binary) => { if (binary) onVoice(ws, data); else onMessage(ws, data.toString()).catch(err => log("Message:", err.message)); });
   ws.on("close", () => leave(ws, false));
   ws.on("error", () => {});
-  send(ws, { t: "hi", proto: PROTO, max: CFG.teamMax, ff: CFG.ff, voice: 1 });
+  send(ws, { t: "hi", proto: PROTO, max: CFG.teamMax, ff: CFG.ff, voice: 1, now: Date.now() });
 });
 setInterval(() => {                                            // drop connections that stopped answering
   for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); }

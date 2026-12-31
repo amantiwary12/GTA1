@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(here, "..", process.argv[2] ?? process.env.PAGE ?? "factory3d.html"), "utf8");
 let code = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].pop()[1];
 code = 'import "./stubs.mjs";\n' + code.replace("new THREE.WebGLRenderer(", "globalThis.__makeRenderer(");
-code += `\nglobalThis.__T = { NET, netOn, netSample, netBodies, CHAT, TEAMUI, teamToggle, chatAdd, P, PL, WANT, drivables, startPlay, warBodies, damageBody,
+code += `\nglobalThis.__T = { netIdOf, netVehicle, TRAFFIC, NIDS, TEAMTIME, skipHours, CITIES, DES, setHour: h => (dayHour = h), getHour: () => dayHour, NET, netOn, netSample, netBodies, CHAT, TEAMUI, teamToggle, chatAdd, P, PL, WANT, drivables, startPlay, warBodies, damageBody,
   fireShot, milShots, heli, enterVehicle, exitVehicle, rideCandidate, seatTaken, nearestInteraction, mapBlips, keys, THREE, hurtPlayer, onFootNow, placePlayer,
   terrainHeight, groundY, P_root: () => P.root, camera, GAME, enterRide, exitRide, playAction, pauseGame, resumeGame, netAlive, HUNT, DM, dmSpots, crime, KEYS, TALK, talkPack, talkUnpack, talkIn, talking, matePlace, HELP };\n`;
 writeFileSync(join(here, "team.generated.mjs"), code);
@@ -94,7 +94,7 @@ T.WANT.peace = true;
 
 // the teammate drives one of the parked cars: it follows them on your screen
 const car = T.drivables.find(v => !v.ai && v.kind === "car" && !v.police && v.eye);
-const ci = T.drivables.indexOf(car), c0 = car.g.position.clone();
+const ci = T.netIdOf(car), c0 = car.g.position.clone();
 for (let i = 0; i < 40; i++) {
   const p = V3(c0.x + i * 0.4, c0.y, c0.z), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0));
   T.netOn({ t: "s", id: "m2", ts: performance.now(), p: [p.x, p.y, p.z], y: 0, s: 6, h: 1, r: ["d", ci], q: [q.x, q.y, q.z, q.w] });
@@ -139,13 +139,32 @@ T.WANT.peace = true;
 // your own state goes out, with your car
 sent.length = 0; frame(10);
 const st = sentOf("s").pop();
-ok(st && Array.isArray(st.r) && st.r[0] === "d" && st.r[1] === T.drivables.indexOf(mine) && st.q?.length === 4, "your state says which car you drive", JSON.stringify(st?.r));
+ok(st && Array.isArray(st.r) && st.r[0] === "d" && st.r[1] === T.netIdOf(mine) && st.q?.length === 4, "your state says which car you drive", JSON.stringify(st?.r));
 T.exitVehicle(); frame(60);
 
 // they get out: the car is let go
 for (let i = 0; i < 20; i++) { T.netOn({ t: "s", id: "m2", ts: performance.now(), p: [c0.x + 20, c0.y, c0.z + 3], y: 0, s: 0, h: 1 }); frame(4); }
 ok(car.netBy == null, "the car is let go when they get out");
 ok(mate.av?.root.visible || true, "");
+// riding along with a teammate at 25 m/s while their packets come unevenly (now and then none for 150 ms): the car glides, and you and the camera with it
+{ const v = T.drivables.find(q => !q.ai && q.kind === "car" && !q.police && q.eye && q !== mine && q !== car), id = T.netIdOf(v), o = v.g.position.clone(), wait = [], Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0)); let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const t0 = performance.now(), y = o.y, X = t => o.x + Math.max(0, t - 1500) / 1000 * 25; let next = t0, hold = 0, steps = [], gap = [], wheel0 = v.wheels[0].rotation.x, trail = 0, taken = 0;
+  T.netOn({ t: "join", m: { id: "m3", name: "Leon", slot: 2, online: true } });
+  for (let i = 0; i < 420; i++) { const now = performance.now();
+    while (next <= now) { const s = { t: "s", ts: next, p: [X(next - t0), y, o.z], y: 0, s: 25, h: 1, r: ["d", id], q: [Q.x, Q.y, Q.z, Q.w] }; wait.push([next + 40 + rnd() * 45 + (hold-- > 0 ? 0 : rnd() < 0.03 ? (hold = 0, 150) : 0), { ...s, id: "m2" }], [next + 60, { ...s, id: "m3", r: ["p", id, 2], p: [X(next - t0 - 200), y, o.z] }]); next += 50; }
+    wait.sort((a, b) => a[1].ts - b[1].ts || a[0] - b[0]); while (wait.length && wait[0][0] <= now) T.netOn(wait.shift()[1]);
+    if (i === 40) { T.placePlayer(v.g.position.x, v.g.position.z + 2.2, 0); T.enterRide(v, 1); }
+    const x0 = v.g.position.x; frame(1); if (i > 200) { steps.push(v.g.position.x - x0); gap.push(T.camera.position.x - v.g.position.x); taken += P.ride === v; const c = NET.members.get("m3").cur; trail = Math.max(trail, Math.hypot(c.x - v.g.position.x, c.z - v.g.position.z)); } }
+  const avg = steps.reduce((a, b) => a + b) / steps.length, worst = Math.max(...steps.map(q => Math.abs(q - avg))), jerk = Math.max(...gap.slice(1).map((q, i) => Math.abs(q - gap[i])));
+  ok(taken === steps.length, "you stay in their car", `${taken}/${steps.length}`); ok(Math.abs(avg * 60 - 25) < 1 && worst < 0.14, "it glides at 25 m/s although the packets come unevenly", `${(avg * 60).toFixed(1)} m/s, worst frame ${(worst * 100).toFixed(1)} cm off`);
+  ok(jerk < 0.12, "the camera moves with it, not a frame behind", `${(jerk * 100).toFixed(1)} cm`); ok(trail < 0.01, "another passenger is in the car, not trailing behind it", trail.toFixed(2)); ok(Math.abs(v.wheels[0].rotation.x - wheel0) > 20, "its wheels turn"); ok(v.occ[0] === "m2" && v.occ[2] === "m3" && !v.crew?.visible, "everybody has their own seat");
+  T.exitRide(); T.netOn({ t: "left", id: "m3" }); }
+// a phone has fewer traffic cars: the same car has the same number, and one that's missing gets a stand-in
+{ const { NIDS, TRAFFIC } = T, all = [...TRAFFIC.cars], a = all.at(-1), id = T.netIdOf(a); ok(all.every((v, i) => T.netIdOf(v) === 1000 + i) && T.netVehicle(id) === a, "traffic cars have their own numbers", String(id));
+  const at = P.root.position, drive = (id, k) => { T.netOn({ t: "s", id: "m2", ts: performance.now(), p: [at.x + 12, at.y, at.z + k * 0.3], y: 0, s: 5, h: 1, r: ["d", id], q: [0, 0, 0, 1] }); frame(4); }; for (let i = 0; i < 15; i++) drive(id, i);
+  ok(a.netBy === "m2" && a.g.visible && !a.away && !a.ai && a.g.position.distanceTo(at) < 20, "a traffic car that waits off the map here appears where the teammate drives it"); a.ai = true; frame(1); ok(!a.ai, "nothing puts it back into the traffic while they drive");
+  NIDS.by.delete(1003); const gone = all[3]; NIDS.of.delete(gone); gone.ai = false; for (let i = 0; i < 15; i++) drive(1003, i); const s = T.netVehicle(1003); ok(s && s !== gone && s.netBy === "m2" && T.netIdOf(s) === 1003 && s.g.visible && a.netBy == null, "a car this device doesn't have gets a stand-in with its number", s?.name); NIDS.n = -1; gone.ai = true;
+  for (let i = 0; i < 20; i++) { T.netOn({ t: "s", id: "m2", ts: performance.now(), p: [c0.x + 20, c0.y, c0.z + 3], y: 0, s: 0, h: 1 }); frame(4); } }
 // chat
 const n0 = T.CHAT.log.length;
 T.netOn({ t: "chat", id: "m2", name: "Maya", slot: 1, text: "<b>meet at the base</b>", ts: Date.now() });
@@ -190,6 +209,12 @@ ok(T.CHAT.log.at(-1).text === "<b>meet at the base</b>", "chat text is kept as p
   ok(sentOf("ko").length === 1, "down while the connection was gone: told as soon as it's back");
   PL.dead = null; PL.hp = PL.max; T.P_root().rotation.x = 0; T.WANT.peace = true; frame(2);
 }
+// one clock for the team (tools/clock)
+{ const { TEAMTIME: K, setHour, getHour, skipHours, CITIES, DES } = T, DAY = 720000, md = (v, n) => ((v % n) + n) % n, dif = (a, b) => Math.abs(md(a - b + 12, 24) - 12), c = 123456, srv = () => Date.now() + 5400000, want = () => md(srv() + c, DAY) / DAY * 24;      // (this device's clock is an hour and a half wrong)
+  const seen = []; for (const h of [2, 9, 15, 23]) { K.drop(); setHour(h); T.netOn({ t: "hi", now: srv() }); K.set({ c }); frame(); seen.push(getHour()); ok(dif(getHour(), want()) < 0.08, `a player whose own time was ${h}:00 has the team's`, `${getHour()} / ${want()}`); }
+  setHour(4); frame(); ok(dif(getHour(), want()) < 0.08, "whatever moves one player's clock (a restart, a pause) is put right in the next frame"); const l = CITIES.sig.value; ok(Math.abs(md(l - K.sec() + 130, 260) - 130) < 0.3 && DES.stormT <= 200, "traffic lights and sandstorms follow it");
+  T.netOn({ t: "pong", c: performance.now() - 20, now: srv() }); const n0 = sent.length; ok(skipHours(1) === false && sent.slice(n0).some(m => m.t === "clock" && m.add === 1) && dif(getHour(), want()) < 0.1, "waiting an hour asks the server"); T.netOn({ t: "clock", c: c + DAY / 24, now: srv(), by: "m2" }); frame(); ok(dif(getHour(), want() + 1) < 0.08, "and then it's an hour later for everybody");
+  K.drop(); K.heard(Date.now(), 120); frame(); const n1 = sent.length; skipHours(1); ok(Math.abs(getHour() - md(Date.now(), DAY) / DAY * 24) < 0.1 && sent.length === n1, "with an older server the time is still the same for all, only skipping isn't possible"); }
 // leaving
 T.netOn({ t: "left", id: "m2" });
 frame(5);

@@ -79,6 +79,10 @@ npm start                   # http://localhost:8080/
 
 Also on foot: **C** switches on the body camera, **B** throws the drone (W flies it where you look, fire sets it off). **F** beside a ship at Meridian Port takes the helm. In a team, the team panel (👥) starts a deathmatch, everyone for themselves or blue against red.
 
+**Eight rivers** run from the hills to every coast, with 23 road bridges over them and boats at their banks. The **Island Expressway**, three lanes each way, crosses the whole island on flyovers and bridges, with ramps to the ring highway, Maplewood and the Frontier Road. There are cars on every main road, and the police follow you everywhere: by car into the desert, on foot where no car can go.
+
+The **Maplewood Bus Stand** (Downtown Maplewood; the phone's cab goes there) has ten buses that travel over the whole map: the towns, the cities, both big airports, the desert, the mountains and the Coast Road. **G** at an open bus door gets you on for $2, **G** again gets you off, and **F** at the driver's door takes the wheel.
+
 **F** at a lift takes you to any floor you choose, in about 940 buildings: offices, hotel rooms, flats, restaurants, shops, gyms and airport lounges (houses have stairs). **F** in a city shop or café, without a gun out, buys something.
 
 ## Project layout

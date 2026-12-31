@@ -57,7 +57,7 @@ hook("NATURE_AIR", "/* ==== CINE END ==== */\n", `{ const C = THREE.ShaderChunk,
   C.fog_fragment = C.fog_fragment.replace(a, \`vec3 airC = fogColor;
 #if defined( STANDARD ) && NUM_DIR_LIGHTS > 0
   { vec3 sc = directionalLights[ 0 ].color; float mx = max( sc.r, max( sc.g, sc.b ) ), m = max( 0.0, -dot( normalize( vViewPosition ), directionalLights[ 0 ].direction ) ); airC += sc / max( mx, 0.001 ) * min( mx, 1.0 ) * vec3( 0.26, 0.17, 0.08 ) * m * m * m * m;
-    gl_FragColor.rgb = mix( gl_FragColor.rgb, airC * vec3( 0.86, 0.96, 1.1 ), 0.3 * ( 1.0 - exp( - vFogDepth * 0.0011 ) ) ); }
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, airC * vec3( 0.86, 0.96, 1.1 ), ( fogFar > 1.0e5 ? 0.0 : 0.3 ) * ( 1.0 - exp( - vFogDepth * 0.0011 ) ) ); }
 #endif
   gl_FragColor.rgb = mix( gl_FragColor.rgb, airC, fogFactor );\`); }
 /* ==== CINE END ==== */

@@ -221,7 +221,7 @@ function huntPage() {                                                          /
     if (HUNT.hints[c]) el("div", row, "by", `Hint: ${q.h}`); else el("button", row, "", `Buy a hint (${money(cost)})`).onclick = () => pay(cost, () => (HUNT.hints[c] = 1));
     const mark = () => { const a = q.parts[first][1].split("|")[0], w = HUNT.places[c + ":" + first] ?? huntPlace(q.parts[first][0] === "near" ? "near:" + a : a); if (w) { setWaypoint(w.x, w.z); HUNT.wp = c; } };
     if (first >= 0 && !["drink", "bull", "slide"].includes(q.parts[first][0])) el("button", row, "", HUNT.shown[c] ? "Show it on the map" : `Mark it on the map (${money(cost * 3)})`).onclick = () => (HUNT.shown[c] ? mark() : pay(cost * 3, () => { HUNT.shown[c] = 1; mark(); }));
-    if (q.parts.some(a => a[1].includes("h="))) el("button", row, "", "Wait one hour").onclick = () => { dayHour = (dayHour + 1) % 24; feed(`🕐 You wait. It is ${String(Math.floor(dayHour)).padStart(2, "0")}:00.`); };
+    if (q.parts.some(a => a[1].includes("h="))) el("button", row, "", "Wait one hour").onclick = () => { if (skipHours(1)) feed(`🕐 You wait. It is ${String(Math.floor(dayHour)).padStart(2, "0")}:00.`); };
   }
   if (G.status === "over") { el("h3", pg, "", "Sir Honksalot is back in his cage. He's already planning."); if (!huntTeam()) el("button", pg, "", "Let him escape again").onclick = () => { huntFresh(); huntDraw(); huntPage(); }; }
   el("h3", pg, "", `Solved: ${done} of ${HUNT.list.length}`); const ol = el("ul", pg); Object.entries(G.done).sort((a, b) => b[1].n - a[1].n).forEach(([c, d]) => el("li", ol, "", `${d.n}. ${HUNT.list[c].t}: ${d.by}`)); el("button", pg, "", "Close (J)").onclick = () => questToggle(false);

@@ -137,7 +137,7 @@ const TRUCKS = (() => {
   const LINER = S(0xffffff, 0.92, 0, 0.08);                                // (stand-in: every design gets its own lining with the shell's cut-outs)
 //@CAB@
 //@BODIES@
-  const API = { make, dress, X, LIT, Kit, PROTO, DESIGNS, txt };
+  const API = { make, dress, X, LIT, Kit, PROTO, DESIGNS, txt, env, paintMat, wheelAt, cv, ctex };
   return API;
 })();
 //@WRAP@

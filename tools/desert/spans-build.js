@@ -7,8 +7,9 @@
 if (SPANS.length) {
   const BM = { conc: std(0xc3beb3, { roughness: 0.9 }), pier: std(0xaaa69c, { roughness: 0.88 }), wall: std(0xdedacf, { roughness: 0.8 }), white: std(0xf1f3f4, { roughness: 0.45, metalness: 0.1 }),
     cable: std(0xe8ecef, { roughness: 0.4, metalness: 0.4 }), rust: vtm(VT.tin, 0x8a5236, { metal: 0.35, rough: 0.8 }), rust2: std(0x5f3a28, { roughness: 0.95, metalness: 0.2 }), sand: std(0xb08d62, { roughness: 1 }) };
-  const HW = 5.3;                                                      // half the deck's width (the road is 4.3)
+  const ARCH = [std(0xa63a2a, { roughness: 0.5, metalness: 0.3 }), std(0x2f6b58, { roughness: 0.5, metalness: 0.3 }), std(0xe3e6e4, { roughness: 0.5, metalness: 0.2 })];
   for (const S of SPANS) {
+    const rw = S.hw ?? 4.3, HW = rw + 1, wide = rw > 5, lanes = rw > 10 ? 3 : 2;         // half the road's width, half the deck's
     const P2 = S.pts, n = P2.length, right = P2.map((_, i) => { const a = P2[Math.max(0, i - 1)], b = P2[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; return [-(b.z - a.z) / l, (b.x - a.x) / l]; });
     const cum = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(P2[i].x - P2[i - 1].x, P2[i].z - P2[i - 1].z));
     const L = cum[n - 1], O = P2[0], truss = S.over === "gorge", cable = S.over === "water";
@@ -32,20 +33,22 @@ if (SPANS.length) {
     for (let i0 = 0; i0 < n - 1; i0 += PIECE) { let i1 = Math.min(n - 1, i0 + PIECE); if (n - 1 - i1 < 4) i1 = n - 1;
       cSolid(O.x, 0, O.z, 0, g => {
         sweep(g, i0, i1, -HW, HW, 0, 0.6, truss ? BM.rust2 : BM.conc);
-        sweep(g, i0, i1, -4.7, 4.7, 0.12, 0.13, roadMat);
+        sweep(g, i0, i1, -rw - 0.4, rw + 0.4, 0.12, 0.13, roadMat);
         for (const s of [-1, 1]) {
-          const lo = Math.min(s * 4.7, s * HW), hi = Math.max(s * 4.7, s * HW);
+          const lo = Math.min(s * (HW - 0.6), s * HW), hi = Math.max(s * (HW - 0.6), s * HW);
           sweep(g, i0, i1, lo, hi, 1.15, 1.2, truss ? BM.rust : cable ? BM.white : BM.wall);
-          sweep(g, i0, i1, s * 2.7 - 0.75, s * 2.7 + 0.75, -0.6, cable ? 0.9 : 1.1, truss ? BM.rust2 : BM.conc);
-          sweep(g, i0, i1, s * 3.95 - 0.1, s * 3.95 + 0.1, 0.14, 0.03, whiteMat);
+          sweep(g, i0, i1, s * rw * 0.63 - 0.75, s * rw * 0.63 + 0.75, -0.6, cable ? 0.9 : 1.1, truss ? BM.rust2 : BM.conc);
+          sweep(g, i0, i1, s * (rw - 0.35) - 0.1, s * (rw - 0.35) + 0.1, 0.14, 0.03, whiteMat);
+          if (wide) { sweep(g, i0, i1, s * 0.2 - 0.07, s * 0.2 + 0.07, 0.14, 0.03, lineMat); for (let k = 1; k < lanes; k++) for (let i = i0; i < i1; i += 2) { const x = s * (rw > 10 ? 0.9 + k * 3.7 : 3.4); sweep(g, i, Math.min(i1, i + 1), x - 0.08, x + 0.08, 0.14, 0.03, whiteMat); } }
         }
-        for (let i = i0; i < i1; i += 2) sweep(g, i, Math.min(i1, i + 1), -0.09, 0.09, 0.14, 0.03, lineMat);
+        if (rw > 10) sweep(g, i0, i1, -0.32, 0.32, 0.95, 0.83, BM.wall);
+        if (!wide) for (let i = i0; i < i1; i += 2) sweep(g, i, Math.min(i1, i + 1), -0.09, 0.09, 0.14, 0.03, lineMat);
       });
       if (i1 === n - 1) break;
     }
     // what's under it: piers wherever it stands high enough, clear of the roads below (and of the river's channel)
-    const height = q => q.y - Math.min(...[-3, 0, 3].map(k => terrainHeight(q.x + q.rx * k, q.z + q.rz * k)));
-    const onRoad = q => TROADS.some(R => R.reach !== 0 && !R.name?.endsWith("cutting") && R.span !== S.road && R.at(q.x, q.z).d < (R.hwy ? 11 : 8));
+    const height = q => q.y - Math.min(...[-0.7, 0, 0.7].map(k => k * rw).map(k => terrainHeight(q.x + q.rx * k, q.z + q.rz * k)));
+    const onRoad = q => TROADS.some(R => R.reach !== 0 && !R.name?.endsWith("cutting") && R.span !== S.road && R !== S.on && R.at(q.x, q.z).d < (R.wide ? 16 : R.hwy ? 11 : 8) + (wide ? rw - 4 : 0));
     S.piers = [];
     const wet = s => { const q = at(s), r = riverQ(q.x, q.z); return r ? r.sd : 99; };
     let t0 = 0, t1 = 0;
@@ -55,8 +58,8 @@ if (SPANS.length) {
       const q = at(t), h = height(q); if (h < 3.2 || (cable && t > t0 - 14 && t < t1 + 14)) continue;
       cSolid(q.x, 0, q.z, q.yaw, g => {
         const b = q.y - h - 1.5, top = q.y - (cable ? 1.5 : 1.7);
-        box(g, 3.2, top - 0.9 - b, 1.5, BM.pier, 0, b, 0); box(g, 5.4, 0.55, 1.7, BM.pier, 0, top - 1.35, 0); box(g, 8.2, 0.85, 1.9, BM.pier, 0, top - 0.85, 0);
-        if (h > 9) box(g, 4.6, 1.4, 3, BM.conc, 0, b + 1.1, 0);
+        for (const x of rw > 10 ? [-7, 7] : [0]) box(g, 3.2, top - 0.9 - b, 1.5, BM.pier, x, b, 0); box(g, HW * 2 - 5.2 + (rw > 10 ? 2 : 0), 0.55, 1.7, BM.pier, 0, top - 1.35, 0); box(g, HW * 2 - 2.4, 0.85, 1.9, BM.pier, 0, top - 0.85, 0);
+        if (h > 9) box(g, rw > 10 ? 19 : 4.6, 1.4, 3, BM.conc, 0, b + 1.1, 0);
       });
       S.piers.push(t);
     }
@@ -67,16 +70,21 @@ if (SPANS.length) {
       for (const [ti, t] of [t0, t1].entries()) { const q = at(t), H = 40, base = q.y - height(q) - 2;
         cSolid(q.x, 0, q.z, q.yaw, g => {
           for (const s of [-1, 1]) {
-            strut(g, V(s * 6.6, base, 0), V(s * 6.6, q.y + 2, 0), 1.25, BM.white); strut(g, V(s * 6.6, q.y + 1.5, 0), V(s * 1.1, q.y + H, 0), 1.0, BM.white);
-            box(g, 4, 3, 5, BM.conc, s * 6.6, base, 0);
+            strut(g, V(s * (HW + 1.3), base, 0), V(s * (HW + 1.3), q.y + 2, 0), 1.25, BM.white); strut(g, V(s * (HW + 1.3), q.y + 1.5, 0), V(s * 1.1, q.y + H, 0), 1.0, BM.white);
+            box(g, 4, 3, 5, BM.conc, s * (HW + 1.3), base, 0);
           }
-          box(g, 14.4, 1.6, 2.2, BM.white, 0, q.y - 3.1, 0); box(g, 7.4, 1.1, 1.4, BM.white, 0, q.y + 21, 0); box(g, 3.4, 7, 2, BM.white, 0, q.y + H - 6, 0);
+          box(g, HW * 2 + 3.8, 1.6, 2.2, BM.white, 0, q.y - 3.1, 0); box(g, 7.4, 1.1, 1.4, BM.white, 0, q.y + 21, 0); box(g, 3.4, 7, 2, BM.white, 0, q.y + H - 6, 0);
           box(g, 0.5, 2, 0.5, M.red ?? BM.rust2, 0, q.y + H + 1, 0);
         });
         for (let k = 1; k <= 8; k++) for (const d of [-1, 1]) { const s = t + d * (6 + k * (d === (ti ? -1 : 1) ? Math.min(9, (t1 - t0) / 2 / 8.4) : 9)); if (s < 3 || s > L - 3) continue;
-          const e = at(s); for (const sd of [-1, 1]) strut(deco, pt(q, sd * 1.0, H - 7 + k * 0.75), pt(e, sd * 5.0, 1.1), 0.075, BM.cable); }
+          const e = at(s); for (const sd of [-1, 1]) strut(deco, pt(q, sd * 1.0, H - 7 + k * 0.75), pt(e, sd * (HW - 0.3), 1.1), 0.075, BM.cable); }
         NIGHT_LAMPS.push({ head: V(q.x, q.y + H + 3, q.z), out: V(q.rx, 0, q.rz), r: 5, kind: "wall" });
       }
+    }
+    if (S.arch) {                                                      // a steel arch over the deck, its hangers down to the edges
+      let a = L, b = 0; for (let s = 0; s < L; s += 1) if (wet(s) < 6) { a = Math.min(a, s); b = Math.max(b, s); } a = Math.max(2, a - 6); b = Math.min(L - 2, b + 6); const W = b - a, rise = Math.min(17, W * 0.24), N = Math.max(8, Math.round(W / 5)), mat = ARCH[S.river.name.length % 3], y = k => 0.4 + rise * 4 * (k / N) * (1 - k / N);
+      if (W > 24) for (let k = 0; k < N; k++) { const p = at(a + W * k / N), q = at(a + W * (k + 1) / N); for (const s of [-1, 1]) { strut(deco, pt(p, s * (HW + 0.5), y(k)), pt(q, s * (HW + 0.5), y(k + 1)), 0.62, mat); if (k) strut(deco, pt(p, s * (HW + 0.5), y(k)), pt(p, s * (HW - 0.1), 0.6), 0.09, BM.cable); }
+        if (k && k % 2 === 0 && y(k) > 6.5) strut(deco, pt(p, -HW - 0.5, y(k)), pt(p, HW + 0.5, y(k)), 0.32, mat); }
     }
     if (truss) {                                                       // the rusty truss: two side frames and portals overhead
       const a0 = 6, N = Math.max(4, Math.round((L - 12) / 8)), st = (L - 12) / N, H = 6.6;

@@ -863,20 +863,26 @@ const local = p => T.jail.worldToLocal(p.clone());
   const run = s => { for (let i = 0; i < s * 60; i++) frame(); };
   const car = T.drivables.find(v => v.kind === "car" && !v.police && !v.ai && !v.towing && !v.impounded && !v.trailer);
   check(T.SPANS.length >= 11 && ["Skeleton Gorge Bridge", "Silver River Bridge", "Northpoint Flyover", "Copper Flyover", "Pinecrest Flyover", "Crossway Flyover"].every(t => T.SPANS.some(s => s.title === t)), `${T.SPANS.length} new bridges and flyovers`);
-  for (const S of process.env.QUICK ? [] : T.SPANS) {
-    const plan = T.SPANS.plan.find(q => S.road === q.name).pts, i0 = Math.max(0, plan.indexOf(S.pts[0]) - 5), i1 = Math.min(plan.length - 1, plan.indexOf(S.pts.at(-1)) + 5), a = plan[i0], b = plan[i0 + 1];
+  const traffic = process.env.QUICK ? [] : T.drivables.filter(v => v !== car && v.ai).map(v => { const o = [v, v.g.position.clone(), v.g.visible]; v.update = () => {}; v.g.visible = false; v.g.position.set(-5500, 0, -5500); return o; });      // (the road alone)
+  for (const S of process.env.QUICK ? [] : T.SPANS.filter(S => !process.env.ONLY || S.title.includes(process.env.ONLY))) {      // (ONLY=Eagle: just those)
+    // (the road it belongs to; a river's bridge knows its own, S.on. You keep to the right-hand lane, with a whole car)
+    const on = S.on ?? T.SPANS.plan.find(q => S.road === q.name), all = on.pts, N = all.length, from = all.indexOf(S.pts[0]), mid = [], lane = S.hw > 10 ? 6 : S.hw > 5 ? 3.5 : 2;
+    for (let j = from - 5; j < from + S.pts.length + 5; j++) if (on.closed || (j >= 0 && j < N)) mid.push(all[(j + N) % N]);
+    const plan = mid.map((p, j) => { const u = mid[Math.max(0, j - 1)], v = mid[Math.min(mid.length - 1, j + 1)], l = Math.hypot(v.x - u.x, v.z - u.z) || 1; return { x: p.x - (v.z - u.z) / l * lane, y: p.y, z: p.z + (v.x - u.x) / l * lane }; }), i0 = 0, i1 = plan.length - 1, a = plan[0], b = plan[1];
     if (P.vehicle) { T.exitVehicle(); run(2); }
-    car.g.position.set(a.x, a.y + 0.6, a.z); T.initDrive(car, Math.atan2(b.x - a.x, b.z - a.z)); T.fitToGround(car); T.enterVehicle(car); car.drive.speed = 12; keys.clear();
+    T.repairVehicle(car); car.g.position.set(a.x, a.y + 0.6, a.z); T.initDrive(car, Math.atan2(b.x - a.x, b.z - a.z)); T.fitToGround(car); T.enterVehicle(car); car.drive.speed = 12; keys.clear();
     let i = i0, off = 0, jolt = 0, last = null, n = 0; const d0 = car.damage ?? 0;
-    for (; n < 60 * 60 && i < i1 - 1; n++) {
+    const len = plan.reduce((m, p, j) => m + (j ? Math.hypot(p.x - plan[j - 1].x, p.z - plan[j - 1].z) : 0), 0);
+    for (; n < 60 * (30 + len / 12) && i < i1 - 1; n++) {
       const p = car.g.position; while (i < i1 - 1 && Math.hypot(plan[i].x - p.x, plan[i].z - p.z) < 9) i++;
       if (car.drive.speed > 17) keys.delete("w"); else keys.add("w");
       const yw = Math.atan2(plan[i].x - p.x, plan[i].z - p.z), e = Math.atan2(Math.sin(yw - car.drive.yaw), Math.cos(yw - car.drive.yaw)); keys[e > 0.03 ? "add" : "delete"]("a"); keys[e < -0.03 ? "add" : "delete"]("d");
-      frame(); let k = i0, bd = 1e9; for (let j = i0; j <= i1; j++) { const d = Math.hypot(plan[j].x - p.x, plan[j].z - p.z); if (d < bd) { bd = d; k = j; } } off = Math.max(off, Math.abs(p.y - plan[k].y)); if (last != null) jolt = Math.max(jolt, Math.abs(p.y - last)); last = p.y;
+      frame(); let k = i0, bd = 1e9; for (let j = i0; j <= i1; j++) { const d = Math.hypot(plan[j].x - p.x, plan[j].z - p.z); if (d < bd) { bd = d; k = j; } } const c = plan[k], side = j => { const o = plan[j]; if (!o) return 9; const dx = o.x - c.x, dz = o.z - c.z, f = Math.max(0, Math.min(1, ((p.x - c.x) * dx + (p.z - c.z) * dz) / (dx * dx + dz * dz || 1))); return Math.abs(p.y - c.y - (o.y - c.y) * f); }; off = Math.max(off, Math.min(side(k - 1), side(k + 1))); if (last != null) jolt = Math.max(jolt, Math.abs(p.y - last)); last = p.y; if ((car.damage ?? 0) > d0 + 0.01) break;
     }
     keys.clear(); const by = T.drivables.filter(v => v !== car && v.g.visible && !v.away).map(v => [v.g.position.distanceTo(car.g.position), v.name ?? v.kind]).sort((u, v) => u[0] - v[0])[0];
-    check(i >= i1 - 1 && off < 0.9 && jolt < 0.12 && (car.damage ?? 0) <= d0 + 0.01, `drove the ${S.title} in ${(n / 60).toFixed(0)} s (height within ${off.toFixed(2)} m of the road, biggest jolt ${jolt.toFixed(2)})${i < i1 - 1 ? `: stopped at (${car.g.position.x.toFixed(1)}, ${car.g.position.y.toFixed(1)}, ${car.g.position.z.toFixed(1)}), ${car.drive.speed.toFixed(1)} m/s, damage ${(car.damage ?? 0).toFixed(2)} from ${d0.toFixed(2)}, nearest vehicle ${by?.[1]} ${by?.[0].toFixed(1)} m` : ""}`);
+    check(i >= i1 - 1 && off < 0.9 && jolt < 0.12 && (car.damage ?? 0) <= d0 + 0.01, `drove the ${S.title}${S.on ? ` (${S.road.trim()})` : ""} in ${(n / 60).toFixed(0)} s (height within ${off.toFixed(2)} m of the road, biggest jolt ${jolt.toFixed(2)})${i < i1 - 1 ? `: hit something or stuck at (${car.g.position.x.toFixed(1)}, ${car.g.position.y.toFixed(1)}, ${car.g.position.z.toFixed(1)}), ${car.drive.speed.toFixed(1)} m/s, damage ${(car.damage ?? 0).toFixed(2)} from ${d0.toFixed(2)}, nearest vehicle ${by?.[1]} ${by?.[0].toFixed(1)} m` : ""}`);
   }
+  for (const [v, p, vis] of traffic) { delete v.update; v.g.position.copy(p); v.g.visible = vis; }
   if (P.vehicle) { T.exitVehicle(); run(2); }
   const D = T.DES, w = T.desW(-60, -40); T.placePlayer(w.x, w.z, 0); T.setHour?.(23); const hp0 = T.PL.hp; run(12); const up = D.dead.filter(s => s.g.visible);
   check(D.count > 600 && up.length >= 3, `${D.count} sets of bones; after dark ${up.length} skeletons dig themselves out round you`);

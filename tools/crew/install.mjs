@@ -33,6 +33,6 @@ hook("CREW.reset();", "\nfunction resetWorld() {\n", "\nfunction resetWorld() {\
 hook("CREW.buy()", '    if (kind === "armor") {', '    if (kind === "roof") CREW.buy(); else if (kind === "armor") {'); hook("${CREW.shopRow()}", "weapons are kept on keys 1-9</div>${rows}", "weapons are kept on keys 1-9</div>${rows}${CREW.shopRow()}");
 // online
 hook("CREW.sync(m, c, o)", '    if (c.r[0] === "p") { if (drivables', '    if (CREW.sync(m, c, o)) continue;\n    if (c.r[0] === "p") { if (drivables'); hook("[Math.min(15, Math.max(1, c.r[2]", "[Math.min(3, Math.max(1, c.r[2]", "[Math.min(15, Math.max(1, c.r[2]");
-hook("P.vehicle.mg ?", 'return { r: ["d", drivables.indexOf(P.vehicle)],', 'return { r: P.vehicle.mg ? ["d", drivables.indexOf(P.vehicle), 1] : ["d", drivables.indexOf(P.vehicle)],'); hook("return CREW.state();", '  if (P.ride) return { r: ["p",', '  if (CREW.on() || CREW.air()) return CREW.state();\n  if (P.ride) return { r: ["p",');
+hook("P.vehicle.mg ?", 'return { r: ["d", drivables.indexOf(P.vehicle)],', 'return { r: P.vehicle.mg ? ["d", netIdOf(P.vehicle), 1] : ["d", netIdOf(P.vehicle)],'); hook("return CREW.state();", '  if (P.ride) return { r: ["p",', '  if (CREW.on() || CREW.air()) return CREW.state();\n  if (P.ride) return { r: ["p",');
 hook('{ CREW, ', dbg, dbg.replace('{ ', '{ CREW, '));
 writeFileSync(out, crlf ? s.replace(/\n/g, "\r\n") : s); console.log("machine guns and team seats installed into", out);

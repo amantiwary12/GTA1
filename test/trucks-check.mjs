@@ -28,7 +28,7 @@
   for (const r of FREIGHT.ROUTES) for (let i = 0; i < r.K; i++) {
     const a = r.curve.getTangentAt(i / r.K), b = r.curve.getTangentAt(((i + 0.4) / r.K) % 1), p = r.curve.getPointAt(i / r.K);
     if (a.x * b.x + a.z * b.z < 0) sharp.push(`${r.name} ${p.x.toFixed(0)},${p.z.toFixed(0)}`);
-    if (Math.abs(p.y - T.terrainHeight(p.x, p.z)) > 1.6 && !T.TROADS.some(R => /ridge|lyover/.test(R.name ?? "") && R.at(p.x, p.z).d < 12)) wet.push(`${r.name} ${p.x.toFixed(0)},${p.z.toFixed(0)}`);
+    if (Math.abs(p.y - (T.RIVERS.deck(p.x, p.z) ?? T.terrainHeight(p.x, p.z))) > 1.6 && !T.TROADS.some(R => /ridge|lyover/.test(R.name ?? "") && R.at(p.x, p.z).d < 12)) wet.push(`${r.name} ${p.x.toFixed(0)},${p.z.toFixed(0)}`);
   }
   say("no route turns back on itself", !sharp.length, sharp.slice(0, 8).join(" | ")); say("the routes stay on the roads", wet.length < 6, `${wet.length}: ${wet.slice(0, 8).join(" | ")}`);
   const d0 = H.map(h => h.odoM), cash = FREIGHT.FIRMS.map(f => f.cash); run(150);

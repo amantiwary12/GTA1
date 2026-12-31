@@ -1,0 +1,9 @@
+export function busesCheck(T) {
+  const { RIVERS: R, terrainHeight0: h0, terrainHeight: h, WORLD, TROADS, GUNSTORES } = T, fl = v => v.toFixed(1);
+  for (const r of R.list) { const S = r.S, N = S.length, rim = S.map((s, i) => { const a = S[Math.max(0, i - 1)], b = S[Math.min(N - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / l, nz = (b.x - a.x) / l; let lo = 1e9; for (const d of [s.w, s.w + 6, s.w + 12]) for (const g of [-1, 1]) lo = Math.min(lo, h0(s.x + nx * g * d, s.z + nz * g * d)); return lo; });
+    let run = 1e9; const y2 = S.map((s, i) => run = Math.max(-6, Math.min(run, s.y, rim[i] - 0.3))); let cut = 0, at = 0; y2.forEach((y, i) => { if (S[i].y - y > cut) { cut = S[i].y - y; at = i; } }); const still = rim.filter((v, i) => v < y2[i] + 0.3).length, avg = y2.reduce((m, y, i) => m + S[i].y - y, 0) / N;
+    console.log(r.name, "N", N, "head y", fl(S[0].y), "rim0", fl(rim[0]), "y mid", fl(S[N >> 1].y), "lowering max", fl(cut), "at", at, "mean", fl(avg), "still open", still, "of", rim.filter((v, i) => v < S[i].y + 0.3).length, "worst left", fl(Math.max(...rim.map((v, i) => y2[i] - v)))); }
+  const L = (x, z) => { const q = R.q(x, z); return q && q.sd > 0 ? q.y + 0.9 - Math.max(0, q.sd - 5) * 0.32 - h0(x, z) : -1; };
+  console.log("houses raised", WORLD.houses.filter(q => L(q.x, q.z) > 0.2).map(q => `${q.kind} ${q.x | 0},${q.z | 0} ${fl(L(q.x, q.z))} sd${fl(R.q(q.x, q.z).sd)}`).join("; ")); console.log("shops", GUNSTORES.list.filter(q => L(q.x, q.z) > 0.2).length);
+  const rd = {}; for (const W of TROADS) for (const p of W.pts) { const v = L(p.x, p.z); if (v > 0.3 && R.deck(p.x, p.z) == null) { const k = rd[W.name] ??= { n: 0, max: 0 }; k.n++; if (v > k.max) Object.assign(k, { max: +fl(v), at: [p.x | 0, p.z | 0], sd: +fl(R.q(p.x, p.z).sd) }); } } console.log("roads", JSON.stringify(rd));
+}
